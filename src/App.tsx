@@ -283,7 +283,7 @@ export function App() {
               </button>
             )}
             <span
-              className={`hidden sm:inline-flex rounded-lg px-2.5 py-1.5 text-[11px] font-semibold ${
+              className={`inline-flex rounded-lg px-2 py-1 text-[11px] font-semibold ${
                 isAdmin
                   ? 'bg-[#EFECE6] text-zinc-800'
                   : 'bg-amber-50 text-amber-800 border border-amber-200'
@@ -390,18 +390,18 @@ export function App() {
         {activeTab === 'schedule' && (
           <div className="space-y-3">
             {/* Timeline Toolbar */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
                 <button
                   type="button"
                   onClick={() => setSelectedStaffFilter('all')}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                     selectedStaffFilter === 'all'
                       ? 'bg-zinc-900 text-white'
                       : 'border border-[#E6E2D8] bg-white text-zinc-700 hover:bg-zinc-50'
                   }`}
                 >
-                  All Active Staff ({state.staff.filter((s) => s.active).length})
+                  All Staff ({state.staff.filter((s) => s.active).length})
                 </button>
                 {state.staff
                   .filter((s) => s.active)
@@ -410,7 +410,7 @@ export function App() {
                       key={member.id}
                       type="button"
                       onClick={() => setSelectedStaffFilter(member.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
                         selectedStaffFilter === member.id
                           ? 'bg-zinc-900 text-white'
                           : 'border border-[#E6E2D8] bg-white text-zinc-700 hover:bg-zinc-50'
