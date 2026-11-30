@@ -66,15 +66,23 @@ create table if not exists public.appointments (
   updated_at text not null
 );
 
+-- 6. User Access Roles (admin vs staff view-only)
+create table if not exists public.user_roles (
+  email text primary key,
+  role text not null default 'staff' check (role in ('admin', 'staff')),
+  created_at timestamptz not null default now()
+);
+
 create index if not exists idx_appointments_date on public.appointments(date);
 create index if not exists idx_appointments_staff_date on public.appointments(staff_id, date);
 
--- 6. Row Level Security: ONLY authenticated Mosphere staff can read/write
+-- 7. Row Level Security: ONLY authenticated Mosphere users can read/write
 alter table public.salon_settings enable row level security;
 alter table public.staff enable row level security;
 alter table public.services enable row level security;
 alter table public.clients enable row level security;
 alter table public.appointments enable row level security;
+alter table public.user_roles enable row level security;
 
 drop policy if exists "Staff full access salon_settings" on public.salon_settings;
 create policy "Staff full access salon_settings"
@@ -106,9 +114,23 @@ create policy "Staff full access appointments"
   using (auth.role() = 'authenticated')
   with check (auth.role() = 'authenticated');
 
--- 7. Enable Realtime sync across all staff phones & PCs
-alter publication supabase_realtime add table public.salon_settings;
-alter publication supabase_realtime add table public.staff;
-alter publication supabase_realtime add table public.services;
-alter publication supabase_realtime add table public.clients;
-alter publication supabase_realtime add table public.appointments;
+drop policy if exists "Staff full access user_roles" on public.user_roles;
+create policy "Staff full access user_roles"
+  on public.user_roles for all
+  using (auth.role() = 'authenticated')
+  with check (auth.role() = 'authenticated');
+
+-- 8. Enable Realtime sync across all staff phones & PCs (idempotent)
+do $$
+declare
+  tbl text;
+begin
+  foreach tbl in array array['salon_settings', 'staff', 'services', 'clients', 'appointments', 'user_roles']
+  loop
+    begin
+      execute format('alter publication supabase_realtime add table public.%I', tbl);
+    exception when duplicate_object then
+      null;
+    end;
+  end loop;
+end $$;

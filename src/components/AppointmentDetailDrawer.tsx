@@ -28,6 +28,7 @@ interface AppointmentDetailDrawerProps {
   stylist?: StaffMember;
   services: ServiceItem[];
   currencySymbol: string;
+  readOnly?: boolean;
   onClose: () => void;
   onStatusChange: (id: string, status: AppointmentStatus) => void;
   onEdit: (appointment: Appointment) => void;
@@ -40,6 +41,7 @@ export const AppointmentDetailDrawer: React.FC<AppointmentDetailDrawerProps> = (
   stylist,
   services,
   currencySymbol,
+  readOnly = false,
   onClose,
   onStatusChange,
   onEdit,
@@ -88,7 +90,7 @@ export const AppointmentDetailDrawer: React.FC<AppointmentDetailDrawerProps> = (
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
           {/* Primary 1-Click Workflow Action */}
-          {meta.nextStatus && meta.nextActionLabel && (
+          {!readOnly && meta.nextStatus && meta.nextActionLabel && (
             <button
               type="button"
               onClick={() => onStatusChange(appointment.id, meta.nextStatus!)}
@@ -189,6 +191,7 @@ export const AppointmentDetailDrawer: React.FC<AppointmentDetailDrawerProps> = (
           )}
 
           {/* Secondary Status Controls */}
+          {!readOnly && (
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
               Desk Actions
@@ -233,21 +236,26 @@ export const AppointmentDetailDrawer: React.FC<AppointmentDetailDrawerProps> = (
               )}
             </div>
           </div>
+          )}
         </div>
 
         {/* Footer */}
         <div className="flex items-center justify-between border-t border-[#E6E2D8] bg-[#FAF9F6] px-6 py-3.5">
-          <button
-            type="button"
-            onClick={() => {
-              onDelete(appointment.id);
-              onClose();
-            }}
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            Delete Record
-          </button>
+          {!readOnly ? (
+            <button
+              type="button"
+              onClick={() => {
+                onDelete(appointment.id);
+                onClose();
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Delete Record
+            </button>
+          ) : (
+            <span className="text-xs font-medium text-zinc-500">Staff View-Only</span>
+          )}
           <button
             type="button"
             onClick={onClose}

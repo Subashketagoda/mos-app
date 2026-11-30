@@ -10,6 +10,8 @@ import type {
   SalonState,
   ServiceItem,
   StaffMember,
+  UserRole,
+  UserRoleEntry,
 } from '../types/salon';
 import { getTodayISO } from '../utils/time';
 
@@ -106,6 +108,9 @@ export function useSalonStore(session: Session | null) {
   const isCloud = Boolean(supabase && session);
 
   const [state, setState] = useState<SalonState>(loadLocalState);
+  const [userRoles, setUserRoles] = useState<UserRoleEntry[]>([]);
+  const [localRole, setLocalRole] = useState<UserRole>('admin');
+  const [rolesReady, setRolesReady] = useState<boolean>(false);
   const [syncing, setSyncing] = useState<boolean>(false);
   const [syncError, setSyncError] = useState<string | null>(null);
 
@@ -124,12 +129,13 @@ export function useSalonStore(session: Session | null) {
     setSyncing(true);
     setSyncError(null);
     try {
-      const [settingsRes, staffRes, servicesRes, clientsRes, apptsRes] = await Promise.all([
+      const [settingsRes, staffRes, servicesRes, clientsRes, apptsRes, rolesRes] = await Promise.all([
         supabase.from('salon_settings').select('*').eq('id', 'default').maybeSingle(),
         supabase.from('staff').select('*').order('name'),
         supabase.from('services').select('*').order('category'),
         supabase.from('clients').select('*').order('name'),
         supabase.from('appointments').select('*').order('date').order('start_time'),
+        supabase.from('user_roles').select('*').order('email'),
       ]);
 
       const firstErr =
@@ -139,6 +145,26 @@ export function useSalonStore(session: Session | null) {
         clientsRes.error ||
         apptsRes.error;
       if (firstErr) throw firstErr;
+
+      // Handle user_roles table (graceful fallback if user hasn't re-run schema.sql yet)
+      if (!rolesRes.error) {
+        const mappedRoles: UserRoleEntry[] = (rolesRes.data ?? []).map((r) => ({
+          email: String(r.email).toLowerCase(),
+          role: r.role === 'admin' ? 'admin' : 'staff',
+        }));
+
+        const myEmail = session.user.email?.toLowerCase();
+        if (mappedRoles.length === 0 && myEmail) {
+          // First user on a fresh database becomes Admin automatically
+          await supabase.from('user_roles').upsert({ email: myEmail, role: 'admin' });
+          setUserRoles([{ email: myEmail, role: 'admin' }]);
+        } else {
+          setUserRoles(mappedRoles);
+        }
+        setRolesReady(true);
+      } else {
+        setRolesReady(false);
+      }
 
       // Auto-seed brand-new empty cloud database with Mosphere defaults
       if ((staffRes.data?.length ?? 0) === 0 && (servicesRes.data?.length ?? 0) === 0) {
@@ -242,6 +268,9 @@ export function useSalonStore(session: Session | null) {
         fetchCloudState();
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'salon_settings' }, () => {
+        fetchCloudState();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_roles' }, () => {
         fetchCloudState();
       })
       .subscribe();
@@ -475,11 +504,52 @@ export function useSalonStore(session: Session | null) {
     setState(next);
   };
 
+  const setUserRole = (email: string, role: UserRole) => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail) return;
+    setUserRoles((prev) => {
+      const exists = prev.some((r) => r.email === cleanEmail);
+      return exists
+        ? prev.map((r) => (r.email === cleanEmail ? { ...r, role } : r))
+        : [...prev, { email: cleanEmail, role }];
+    });
+    if (isCloud && supabase) {
+      void supabase.from('user_roles').upsert({ email: cleanEmail, role });
+    }
+  };
+
+  const removeUserRole = (email: string) => {
+    const cleanEmail = email.trim().toLowerCase();
+    setUserRoles((prev) => prev.filter((r) => r.email !== cleanEmail));
+    if (isCloud && supabase) {
+      void supabase.from('user_roles').delete().eq('email', cleanEmail);
+    }
+  };
+
+  const currentRole: UserRole = (() => {
+    if (!isCloud || !session) return localRole;
+    if (
+      session.user.app_metadata?.role === 'admin' ||
+      session.user.user_metadata?.role === 'admin'
+    ) {
+      return 'admin';
+    }
+    if (!rolesReady) return 'admin';
+    const myEmail = session.user.email?.toLowerCase() ?? '';
+    const found = userRoles.find((r) => r.email === myEmail);
+    return found ? found.role : 'staff';
+  })();
+
   return {
     state,
     isCloud,
     syncing,
     syncError,
+    currentRole,
+    userRoles,
+    setLocalRole,
+    setUserRole,
+    removeUserRole,
     refreshCloud: fetchCloudState,
     addAppointment,
     updateAppointment,

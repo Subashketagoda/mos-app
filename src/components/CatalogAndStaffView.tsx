@@ -1,6 +1,13 @@
 import React, { useRef, useState } from 'react';
-import { Download, Plus, RotateCcw, Upload } from 'lucide-react';
-import type { SalonSettings, SalonState, ServiceItem, StaffMember } from '../types/salon';
+import { Download, Plus, RotateCcw, ShieldCheck, Trash2, Upload } from 'lucide-react';
+import type {
+  SalonSettings,
+  SalonState,
+  ServiceItem,
+  StaffMember,
+  UserRole,
+  UserRoleEntry,
+} from '../types/salon';
 import { formatDuration, formatTime12h } from '../utils/time';
 
 interface ServicesViewProps {
@@ -165,6 +172,9 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
 
 interface StaffAndSettingsViewProps {
   state: SalonState;
+  userRoles: UserRoleEntry[];
+  onSetUserRole: (email: string, role: UserRole) => void;
+  onRemoveUserRole: (email: string) => void;
   onAddStaff: (input: Omit<StaffMember, 'id'>) => void;
   onUpdateStaff: (id: string, patch: Partial<StaffMember>) => void;
   onUpdateSettings: (patch: Partial<SalonSettings>) => void;
@@ -176,6 +186,9 @@ const STAFF_COLORS = ['#1F4E46', '#2B5B84', '#7C4D3A', '#5B4B8A', '#8C3B58', '#2
 
 export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
   state,
+  userRoles,
+  onSetUserRole,
+  onRemoveUserRole,
   onAddStaff,
   onUpdateStaff,
   onUpdateSettings,
@@ -189,6 +202,8 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
   const [shiftStart, setShiftStart] = useState('09:00');
   const [shiftEnd, setShiftEnd] = useState('18:30');
   const [color, setColor] = useState(STAFF_COLORS[0]);
+  const [accessEmail, setAccessEmail] = useState('');
+  const [accessRole, setAccessRole] = useState<UserRole>('staff');
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const handleAddStaff = (e: React.FormEvent) => {
@@ -438,6 +453,91 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
             Reset Demo Data
           </button>
         </div>
+      </div>
+
+      {/* App Login Roles (Admin vs Staff View-Only) */}
+      <div className="rounded-xl border border-[#E6E2D8] bg-white p-5 space-y-4">
+        <div className="flex items-start gap-2.5">
+          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#1F4E46]" />
+          <div>
+            <h2 className="text-base font-semibold text-zinc-900">
+              App Login Roles (Admin vs Staff View-Only)
+            </h2>
+            <p className="text-xs text-zinc-500">
+              <strong>Admin</strong> can add/edit bookings, clients, services & settings.{' '}
+              <strong>Staff</strong> can only view bookings. Any login email not listed as Admin
+              defaults to Staff (View-Only).
+            </p>
+          </div>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!accessEmail.trim()) return;
+            onSetUserRole(accessEmail, accessRole);
+            setAccessEmail('');
+          }}
+          className="flex flex-wrap gap-2"
+        >
+          <input
+            type="email"
+            required
+            value={accessEmail}
+            onChange={(e) => setAccessEmail(e.target.value)}
+            placeholder="Login email (e.g. stylist@mosphere.lk)"
+            className="min-w-[220px] flex-1 rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+          />
+          <select
+            value={accessRole}
+            onChange={(e) => setAccessRole(e.target.value as UserRole)}
+            className="rounded-lg border border-zinc-300 px-3 py-2 text-sm font-medium focus:border-[#1F4E46] focus:outline-none"
+          >
+            <option value="staff">Staff (View-Only)</option>
+            <option value="admin">Admin (Full Access)</option>
+          </select>
+          <button
+            type="submit"
+            className="rounded-lg bg-[#1F4E46] px-4 py-2 text-xs font-semibold text-white hover:bg-[#163A34]"
+          >
+            Save Role
+          </button>
+        </form>
+
+        {userRoles.length > 0 && (
+          <div className="divide-y divide-[#EFECE6] rounded-lg border border-[#E6E2D8]">
+            {userRoles.map((entry) => (
+              <div
+                key={entry.email}
+                className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm"
+              >
+                <span className="font-medium text-zinc-800">{entry.email}</span>
+                <div className="flex items-center gap-2">
+                  <select
+                    value={entry.role}
+                    onChange={(e) => onSetUserRole(entry.email, e.target.value as UserRole)}
+                    className={`rounded-md border px-2 py-1 text-xs font-semibold ${
+                      entry.role === 'admin'
+                        ? 'border-emerald-200 bg-emerald-50 text-[#1F4E46]'
+                        : 'border-zinc-200 bg-zinc-50 text-zinc-700'
+                    }`}
+                  >
+                    <option value="staff">Staff (View-Only)</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => onRemoveUserRole(entry.email)}
+                    className="rounded p-1 text-zinc-400 hover:bg-red-50 hover:text-red-600"
+                    title="Remove role entry"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -17,6 +17,7 @@ interface QueueViewProps {
   clients: Client[];
   staff: StaffMember[];
   services: ServiceItem[];
+  readOnly?: boolean;
   onSelectAppointment: (appt: Appointment) => void;
   onStatusChange: (id: string, status: AppointmentStatus) => void;
 }
@@ -28,6 +29,7 @@ export const QueueView: React.FC<QueueViewProps> = ({
   clients,
   staff,
   services,
+  readOnly = false,
   onSelectAppointment,
   onStatusChange,
 }) => {
@@ -134,13 +136,13 @@ export const QueueView: React.FC<QueueViewProps> = ({
                 <th className="px-4 py-3">Stylist</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3 text-right">Total</th>
-                <th className="px-4 py-3 text-right">Quick Action</th>
+                {!readOnly && <th className="px-4 py-3 text-right">Quick Action</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EFECE6]">
               {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center text-sm text-zinc-500">
+                  <td colSpan={readOnly ? 6 : 7} className="px-4 py-12 text-center text-sm text-zinc-500">
                     No bookings match the current filter.
                   </td>
                 </tr>
@@ -212,23 +214,25 @@ export const QueueView: React.FC<QueueViewProps> = ({
                         {currencySymbol}
                         {appt.price.toLocaleString()}
                       </td>
-                      <td
-                        className="px-4 py-3 text-right whitespace-nowrap"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {meta.nextStatus && meta.nextActionLabel ? (
-                          <button
-                            type="button"
-                            onClick={() => onStatusChange(appt.id, meta.nextStatus!)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-[#1F4E46] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#163A34]"
-                          >
-                            <span>{meta.nextActionLabel}</span>
-                            <ArrowRight className="h-3 w-3" />
-                          </button>
-                        ) : (
-                          <span className="text-xs text-zinc-400">—</span>
-                        )}
-                      </td>
+                      {!readOnly && (
+                        <td
+                          className="px-4 py-3 text-right whitespace-nowrap"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {meta.nextStatus && meta.nextActionLabel ? (
+                            <button
+                              type="button"
+                              onClick={() => onStatusChange(appt.id, meta.nextStatus!)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#1F4E46] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#163A34]"
+                            >
+                              <span>{meta.nextActionLabel}</span>
+                              <ArrowRight className="h-3 w-3" />
+                            </button>
+                          ) : (
+                            <span className="text-xs text-zinc-400">—</span>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   );
                 })

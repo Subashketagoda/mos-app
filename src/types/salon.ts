@@ -8,6 +8,13 @@ export type AppointmentStatus =
 
 export type BookingSource = 'phone' | 'walk_in' | 'whatsapp' | 'instagram' | 'repeat';
 
+export type UserRole = 'admin' | 'staff';
+
+export interface UserRoleEntry {
+  email: string;
+  role: UserRole;
+}
+
 export interface StaffMember {
   id: string;
   name: string;

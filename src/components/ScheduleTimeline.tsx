@@ -22,6 +22,7 @@ interface ScheduleTimelineProps {
   appointments: Appointment[];
   showCancelled: boolean;
   selectedStaffFilter: string;
+  readOnly?: boolean;
   onSelectSlot: (staffId: string, startTime: string) => void;
   onSelectAppointment: (appointment: Appointment) => void;
 }
@@ -40,6 +41,7 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
   appointments,
   showCancelled,
   selectedStaffFilter,
+  readOnly = false,
   onSelectSlot,
   onSelectAppointment,
 }) => {
@@ -228,7 +230,8 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
                         <button
                           key={slot.time}
                           type="button"
-                          onClick={() => onSelectSlot(member.id, slot.time)}
+                          disabled={readOnly}
+                          onClick={() => !readOnly && onSelectSlot(member.id, slot.time)}
                           style={{ height: `${ROW_HEIGHT}px` }}
                           className={`group flex w-full items-center justify-between px-2 text-left transition-colors ${
                             slot.isHour
@@ -236,15 +239,23 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
                               : 'border-t border-[#F3F1EC]'
                           } ${
                             isOffShift
-                              ? 'bg-[#F5F3EE]/80 hover:bg-[#ECE8DF]'
-                              : 'bg-white hover:bg-[#F3F7F5]'
+                              ? 'bg-[#F5F3EE]/80'
+                              : readOnly
+                                ? 'bg-white cursor-default'
+                                : 'bg-white hover:bg-[#F3F7F5]'
                           }`}
-                          title={`Book ${member.name} at ${formatTime12h(slot.time)}`}
+                          title={
+                            readOnly
+                              ? formatTime12h(slot.time)
+                              : `Book ${member.name} at ${formatTime12h(slot.time)}`
+                          }
                         >
-                          <span className="opacity-0 transition-opacity group-hover:opacity-100 flex items-center gap-1 text-[11px] font-medium text-[#1F4E46]">
-                            <Plus className="h-3 w-3" />
-                            <span className="tabular-nums">{formatTime12h(slot.time)}</span>
-                          </span>
+                          {!readOnly && (
+                            <span className="opacity-0 transition-opacity group-hover:opacity-100 flex items-center gap-1 text-[11px] font-medium text-[#1F4E46]">
+                              <Plus className="h-3 w-3" />
+                              <span className="tabular-nums">{formatTime12h(slot.time)}</span>
+                            </span>
+                          )}
                         </button>
                       );
                     })}
@@ -352,7 +363,11 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
         </div>
         <div className="flex items-center gap-1.5 text-zinc-500">
           <UserCheck className="h-3.5 w-3.5" />
-          <span>Click any empty slot to book · Click any card to check in or edit</span>
+          <span>
+            {readOnly
+              ? 'View-only mode · Click any booking card to view details'
+              : 'Click any empty slot to book · Click any card to check in or edit'}
+          </span>
         </div>
       </div>
     </div>
