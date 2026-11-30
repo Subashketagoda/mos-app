@@ -4,22 +4,17 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
-  ClipboardList,
   Clock,
   LogOut,
   Plus,
-  Scissors,
   Settings,
   Sparkles,
   UserPlus,
-  Users,
   Wifi,
 } from 'lucide-react';
 import { AppointmentDetailDrawer } from './components/AppointmentDetailDrawer';
 import { BookingDrawer } from './components/BookingDrawer';
-import { ServicesView, StaffAndSettingsView } from './components/CatalogAndStaffView';
-import { ClientsView } from './components/ClientsView';
-import { QueueView } from './components/QueueView';
+import { StaffAndSettingsView } from './components/CatalogAndStaffView';
 import { ScheduleTimeline } from './components/ScheduleTimeline';
 import { StaffAuthGate } from './components/StaffAuthGate';
 import { getSupabaseClient } from './lib/supabase';
@@ -33,7 +28,7 @@ import {
   minutesToTime,
 } from './utils/time';
 
-type NavTab = 'schedule' | 'queue' | 'clients' | 'services' | 'staff';
+type NavTab = 'schedule' | 'staff';
 
 export function App() {
   const supabase = getSupabaseClient();
@@ -69,9 +64,6 @@ export function App() {
     setAppointmentStatus,
     deleteAppointment,
     addClient,
-    updateClient,
-    addService,
-    updateService,
     addStaff,
     updateStaff,
     deleteStaff,
@@ -177,16 +169,13 @@ export function App() {
 
   const navItems: { id: NavTab; label: string; icon: typeof Calendar; adminOnly?: boolean }[] = [
     { id: 'schedule', label: 'Schedule', icon: Calendar },
-    { id: 'queue', label: 'Desk Queue', icon: ClipboardList },
-    { id: 'clients', label: 'Clients', icon: Users, adminOnly: true },
-    { id: 'services', label: 'Services', icon: Scissors, adminOnly: true },
     { id: 'staff', label: 'Staff & Settings', icon: Settings, adminOnly: true },
   ];
 
   const visibleNavItems = isAdmin ? navItems : navItems.filter((item) => !item.adminOnly);
 
   useEffect(() => {
-    if (!isAdmin && activeTab !== 'schedule' && activeTab !== 'queue') {
+    if (!isAdmin && activeTab !== 'schedule') {
       setActiveTab('schedule');
     }
   }, [isAdmin, activeTab]);
@@ -243,7 +232,7 @@ export function App() {
           </div>
 
           {/* Center Date Controls */}
-          {(activeTab === 'schedule' || activeTab === 'queue') && (
+          {activeTab === 'schedule' && (
             <div className="flex items-center gap-1.5 rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] p-1">
               <button
                 type="button"
@@ -466,55 +455,6 @@ export function App() {
               onSelectAppointment={(appt) => setDetailAppointmentId(appt.id)}
             />
           </div>
-        )}
-
-        {activeTab === 'queue' && (
-          <QueueView
-            date={selectedDate}
-            currencySymbol={state.settings.currencySymbol}
-            appointments={state.appointments}
-            clients={state.clients}
-            staff={state.staff}
-            services={state.services}
-            readOnly={!isAdmin}
-            onSelectAppointment={(appt) => setDetailAppointmentId(appt.id)}
-            onStatusChange={handleStatusChange}
-          />
-        )}
-
-        {isAdmin && activeTab === 'clients' && (
-          <ClientsView
-            clients={state.clients}
-            appointments={state.appointments}
-            staff={state.staff}
-            currencySymbol={state.settings.currencySymbol}
-            onAddClient={(input) => {
-              addClient(input);
-              showToast('Client added');
-            }}
-            onUpdateClient={(id, patch) => {
-              updateClient(id, patch);
-              showToast('Client updated');
-            }}
-            onBookClient={(_clientId, preferredStaffId) => {
-              openNewBooking({ staffId: preferredStaffId });
-            }}
-          />
-        )}
-
-        {isAdmin && activeTab === 'services' && (
-          <ServicesView
-            services={state.services}
-            currencySymbol={state.settings.currencySymbol}
-            onAddService={(input) => {
-              addService(input);
-              showToast('Service added');
-            }}
-            onUpdateService={(id, patch) => {
-              updateService(id, patch);
-              showToast('Service updated');
-            }}
-          />
         )}
 
         {isAdmin && activeTab === 'staff' && (
