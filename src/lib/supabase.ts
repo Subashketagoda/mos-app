@@ -7,12 +7,16 @@ export interface SupabaseConfig {
   anonKey: string;
 }
 
+function normalizeSupabaseUrl(raw: string): string {
+  return raw.trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
+}
+
 export function getSupabaseConfig(): SupabaseConfig | null {
   const envUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
   const envKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
 
   if (envUrl && envKey) {
-    return { url: envUrl.trim(), anonKey: envKey.trim() };
+    return { url: normalizeSupabaseUrl(envUrl), anonKey: envKey.trim() };
   }
 
   try {
@@ -20,7 +24,7 @@ export function getSupabaseConfig(): SupabaseConfig | null {
     if (raw) {
       const parsed = JSON.parse(raw) as SupabaseConfig;
       if (parsed.url && parsed.anonKey) {
-        return { url: parsed.url.trim(), anonKey: parsed.anonKey.trim() };
+        return { url: normalizeSupabaseUrl(parsed.url), anonKey: parsed.anonKey.trim() };
       }
     }
   } catch {
