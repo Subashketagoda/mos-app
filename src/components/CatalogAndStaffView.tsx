@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Download, Plus, RotateCcw, ShieldCheck, Trash2, Upload } from 'lucide-react';
+import { Download, Edit3, Plus, RotateCcw, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import type {
   SalonSettings,
   SalonState,
@@ -177,6 +177,7 @@ interface StaffAndSettingsViewProps {
   onRemoveUserRole: (email: string) => void;
   onAddStaff: (input: Omit<StaffMember, 'id'>) => void;
   onUpdateStaff: (id: string, patch: Partial<StaffMember>) => void;
+  onDeleteStaff: (id: string) => void;
   onUpdateSettings: (patch: Partial<SalonSettings>) => void;
   onResetDemo: () => void;
   onImportState: (next: SalonState) => void;
@@ -191,11 +192,13 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
   onRemoveUserRole,
   onAddStaff,
   onUpdateStaff,
+  onDeleteStaff,
   onUpdateSettings,
   onResetDemo,
   onImportState,
 }) => {
   const [showAdd, setShowAdd] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [role, setRole] = useState('Stylist');
   const [specialty, setSpecialty] = useState('');
@@ -206,18 +209,45 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
   const [accessRole, setAccessRole] = useState<UserRole>('staff');
   const fileRef = useRef<HTMLInputElement | null>(null);
 
-  const handleAddStaff = (e: React.FormEvent) => {
+  const openAddForm = () => {
+    setEditingId(null);
+    setName('');
+    setRole('Stylist');
+    setSpecialty('');
+    setShiftStart('09:00');
+    setShiftEnd('18:30');
+    setColor(STAFF_COLORS[0]);
+    setShowAdd((v) => !v);
+  };
+
+  const startEditStaff = (member: StaffMember) => {
+    setShowAdd(true);
+    setEditingId(member.id);
+    setName(member.name);
+    setRole(member.role);
+    setSpecialty(member.specialty);
+    setShiftStart(member.shiftStart);
+    setShiftEnd(member.shiftEnd);
+    setColor(member.color);
+  };
+
+  const handleSaveStaff = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    onAddStaff({
+    const payload = {
       name: name.trim(),
       role: role.trim() || 'Stylist',
       specialty: specialty.trim() || 'General Hair & Care',
       color,
       shiftStart,
       shiftEnd,
-      active: true,
-    });
+    };
+    if (editingId) {
+      onUpdateStaff(editingId, payload);
+    } else {
+      onAddStaff({ ...payload, active: true });
+    }
+    setEditingId(null);
     setName('');
     setSpecialty('');
     setShowAdd(false);
@@ -264,7 +294,7 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
           </div>
           <button
             type="button"
-            onClick={() => setShowAdd((v) => !v)}
+            onClick={openAddForm}
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#1F4E46] px-4 py-2 text-sm font-semibold text-white hover:bg-[#163A34]"
           >
             <Plus className="h-4 w-4" />
@@ -274,100 +304,154 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
 
         {showAdd && (
           <form
-            onSubmit={handleAddStaff}
-            className="grid grid-cols-1 gap-3 rounded-xl border border-[#D8D3C8] bg-white p-4 sm:grid-cols-6"
+            onSubmit={handleSaveStaff}
+            className="space-y-3 rounded-xl border border-[#D8D3C8] bg-white p-4"
           >
-            <input
-              type="text"
-              required
-              placeholder="Staff name *"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="sm:col-span-2 rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
-            />
-            <input
-              type="text"
-              placeholder="Role (e.g. Senior Stylist)"
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              className="rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
-            />
-            <input
-              type="time"
-              value={shiftStart}
-              onChange={(e) => setShiftStart(e.target.value)}
-              className="tabular-nums rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
-            />
-            <input
-              type="time"
-              value={shiftEnd}
-              onChange={(e) => setShiftEnd(e.target.value)}
-              className="tabular-nums rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
-            />
-            <div className="flex items-center gap-2">
-              <select
-                value={color}
-                onChange={(e) => setColor(e.target.value)}
-                className="w-full rounded-lg border border-zinc-300 px-2 py-2 text-xs"
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                {editingId ? 'Edit Staff Member' : 'New Staff Member'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAdd(false);
+                  setEditingId(null);
+                }}
+                className="text-xs font-medium text-zinc-500 hover:text-zinc-900"
               >
+                Cancel
+              </button>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-6">
+              <input
+                type="text"
+                required
+                placeholder="Staff name *"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="sm:col-span-2 rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+              />
+              <input
+                type="text"
+                placeholder="Role (e.g. Senior Stylist)"
+                value={role}
+                onChange={(e) => setRole(e.target.value)}
+                className="rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+              />
+              <input
+                type="text"
+                placeholder="Specialty (e.g. Balayage, Cuts)"
+                value={specialty}
+                onChange={(e) => setSpecialty(e.target.value)}
+                className="sm:col-span-2 rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+              />
+              <div className="flex items-center gap-2">
                 {STAFF_COLORS.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setColor(c)}
+                    className={`h-6 w-6 rounded-full border-2 transition-transform ${
+                      color === c ? 'scale-110 border-zinc-900' : 'border-transparent'
+                    }`}
+                    style={{ backgroundColor: c }}
+                    title={`Color ${c}`}
+                  />
                 ))}
-              </select>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs text-zinc-600">
+                <span>Shift:</span>
+                <input
+                  type="time"
+                  value={shiftStart}
+                  onChange={(e) => setShiftStart(e.target.value)}
+                  className="tabular-nums rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs focus:border-[#1F4E46] focus:outline-none"
+                />
+                <span>to</span>
+                <input
+                  type="time"
+                  value={shiftEnd}
+                  onChange={(e) => setShiftEnd(e.target.value)}
+                  className="tabular-nums rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs focus:border-[#1F4E46] focus:outline-none"
+                />
+              </div>
               <button
                 type="submit"
-                className="shrink-0 rounded-lg bg-[#1F4E46] px-4 py-2 text-xs font-semibold text-white hover:bg-[#163A34]"
+                className="rounded-lg bg-[#1F4E46] px-4 py-2 text-xs font-semibold text-white hover:bg-[#163A34]"
               >
-                Save
+                {editingId ? 'Save Changes' : 'Add Staff Member'}
               </button>
             </div>
           </form>
         )}
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {state.staff.map((member) => (
-            <div
-              key={member.id}
-              className={`flex items-center justify-between gap-4 rounded-xl border border-[#E6E2D8] bg-white p-4 ${
-                !member.active ? 'opacity-60' : ''
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white"
-                  style={{ backgroundColor: member.color }}
-                >
-                  {member.name
-                    .split(' ')
-                    .map((p) => p[0])
-                    .slice(0, 2)
-                    .join('')}
-                </div>
-                <div>
-                  <p className="font-semibold text-zinc-900">{member.name}</p>
-                  <p className="text-xs text-zinc-500">
-                    {member.role} · {member.specialty}
-                  </p>
-                  <p className="tabular-nums mt-0.5 text-xs font-medium text-zinc-700">
-                    Shift: {formatTime12h(member.shiftStart)} – {formatTime12h(member.shiftEnd)}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => onUpdateStaff(member.id, { active: !member.active })}
-                className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                  member.active
-                    ? 'bg-emerald-50 text-[#1F4E46] hover:bg-emerald-100'
-                    : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+          {state.staff.map((member) => {
+            const hasBookings = state.appointments.some((a) => a.staffId === member.id);
+            return (
+              <div
+                key={member.id}
+                className={`flex items-center justify-between gap-4 rounded-xl border border-[#E6E2D8] bg-white p-4 ${
+                  !member.active ? 'opacity-60' : ''
                 }`}
               >
-                {member.active ? 'On Duty' : 'Off Duty'}
-              </button>
-            </div>
-          ))}
+                <div className="flex min-w-0 items-center gap-3">
+                  <div
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white"
+                    style={{ backgroundColor: member.color }}
+                  >
+                    {member.name
+                      .split(' ')
+                      .map((p) => p[0])
+                      .slice(0, 2)
+                      .join('')}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-zinc-900">{member.name}</p>
+                    <p className="truncate text-xs text-zinc-500">
+                      {member.role} · {member.specialty}
+                    </p>
+                    <p className="tabular-nums mt-0.5 text-xs font-medium text-zinc-700">
+                      Shift: {formatTime12h(member.shiftStart)} – {formatTime12h(member.shiftEnd)}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => startEditStaff(member)}
+                    title="Edit staff"
+                    className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+                  >
+                    <Edit3 className="h-3.5 w-3.5" />
+                  </button>
+                  {!hasBookings && (
+                    <button
+                      type="button"
+                      onClick={() => onDeleteStaff(member.id)}
+                      title="Delete staff"
+                      className="rounded-lg p-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onUpdateStaff(member.id, { active: !member.active })}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      member.active
+                        ? 'bg-emerald-50 text-[#1F4E46] hover:bg-emerald-100'
+                        : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+                    }`}
+                  >
+                    {member.active ? 'On Duty' : 'Off Duty'}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 

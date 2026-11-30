@@ -477,6 +477,16 @@ export function useSalonStore(session: Session | null) {
     }
   };
 
+  const deleteStaff = (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      staff: prev.staff.filter((st) => st.id !== id),
+    }));
+    if (isCloud && supabase) {
+      void supabase.from('staff').delete().eq('id', id);
+    }
+  };
+
   const updateSettings = (patch: Partial<SalonSettings>) => {
     setState((prev) => ({
       ...prev,
@@ -562,6 +572,7 @@ export function useSalonStore(session: Session | null) {
     updateService,
     addStaff,
     updateStaff,
+    deleteStaff,
     updateSettings,
     resetDemoData,
     importState,

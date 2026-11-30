@@ -74,6 +74,7 @@ export function App() {
     updateService,
     addStaff,
     updateStaff,
+    deleteStaff,
     updateSettings,
     resetDemoData,
     importState,
@@ -535,6 +536,10 @@ export function App() {
             onUpdateStaff={(id, patch) => {
               updateStaff(id, patch);
               showToast('Staff updated');
+            }}
+            onDeleteStaff={(id) => {
+              deleteStaff(id);
+              showToast('Staff member removed');
             }}
             onUpdateSettings={updateSettings}
             onResetDemo={() => {
