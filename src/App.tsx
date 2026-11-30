@@ -17,7 +17,7 @@ import { BookingDrawer } from './components/BookingDrawer';
 import { StaffAndSettingsView } from './components/CatalogAndStaffView';
 import { ScheduleTimeline } from './components/ScheduleTimeline';
 import { StaffAuthGate } from './components/StaffAuthGate';
-import { getSupabaseClient } from './lib/supabase';
+import { createStaffAuthAccount, getSupabaseClient } from './lib/supabase';
 import { useSalonStore } from './store/useSalonStore';
 import type { Appointment, AppointmentStatus } from './types/salon';
 import { STATUS_META } from './utils/status';
@@ -460,6 +460,7 @@ export function App() {
         {isAdmin && activeTab === 'staff' && (
           <StaffAndSettingsView
             state={state}
+            isCloud={isCloud}
             userRoles={userRoles}
             onSetUserRole={(email, role) => {
               setUserRole(email, role);
@@ -468,6 +469,18 @@ export function App() {
             onRemoveUserRole={(email) => {
               removeUserRole(email);
               showToast(`Removed role for ${email}`);
+            }}
+            onCreateStaffLogin={async (email, password) => {
+              const res = await createStaffAuthAccount(email, password);
+              if (res.ok) {
+                setUserRole(email, 'staff');
+                showToast(
+                  res.needsEmailConfirm
+                    ? 'Staff login created (check email to confirm)'
+                    : 'Staff login created (View-Only)'
+                );
+              }
+              return res;
             }}
             onAddStaff={(input) => {
               addStaff(input);

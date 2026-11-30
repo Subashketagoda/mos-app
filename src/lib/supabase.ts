@@ -61,3 +61,35 @@ export function getSupabaseClient(): SupabaseClient | null {
   }
   return cachedClient;
 }
+
+/**
+ * Creates a new Supabase Auth login without replacing the current Admin session.
+ */
+export async function createStaffAuthAccount(
+  email: string,
+  password: string
+): Promise<{ ok: boolean; error?: string; needsEmailConfirm?: boolean }> {
+  const cfg = getSupabaseConfig();
+  if (!cfg) {
+    return { ok: false, error: 'Supabase is not connected.' };
+  }
+
+  const tempClient = createClient(cfg.url, cfg.anonKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
+
+  const { data, error } = await tempClient.auth.signUp({
+    email: email.trim().toLowerCase(),
+    password,
+  });
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+
+  const needsEmailConfirm = Boolean(data.user && !data.session);
+  return { ok: true, needsEmailConfirm };
+}

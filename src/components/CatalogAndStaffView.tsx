@@ -1,5 +1,15 @@
 import React, { useRef, useState } from 'react';
-import { Download, Edit3, Plus, RotateCcw, ShieldCheck, Trash2, Upload } from 'lucide-react';
+import {
+  Download,
+  Edit3,
+  Eye,
+  EyeOff,
+  Plus,
+  RotateCcw,
+  ShieldCheck,
+  Trash2,
+  Upload,
+} from 'lucide-react';
 import type {
   SalonSettings,
   SalonState,
@@ -172,9 +182,14 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
 
 interface StaffAndSettingsViewProps {
   state: SalonState;
+  isCloud: boolean;
   userRoles: UserRoleEntry[];
   onSetUserRole: (email: string, role: UserRole) => void;
   onRemoveUserRole: (email: string) => void;
+  onCreateStaffLogin: (
+    email: string,
+    password: string
+  ) => Promise<{ ok: boolean; error?: string; needsEmailConfirm?: boolean }>;
   onAddStaff: (input: Omit<StaffMember, 'id'>) => void;
   onUpdateStaff: (id: string, patch: Partial<StaffMember>) => void;
   onDeleteStaff: (id: string) => void;
@@ -187,9 +202,11 @@ const STAFF_COLORS = ['#1F4E46', '#2B5B84', '#7C4D3A', '#5B4B8A', '#8C3B58', '#2
 
 export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
   state,
+  isCloud,
   userRoles,
   onSetUserRole,
   onRemoveUserRole,
+  onCreateStaffLogin,
   onAddStaff,
   onUpdateStaff,
   onDeleteStaff,
@@ -205,6 +222,11 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
   const [shiftStart, setShiftStart] = useState('09:00');
   const [shiftEnd, setShiftEnd] = useState('18:30');
   const [color, setColor] = useState(STAFF_COLORS[0]);
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [savingStaff, setSavingStaff] = useState(false);
+  const [staffFormError, setStaffFormError] = useState<string | null>(null);
   const [accessEmail, setAccessEmail] = useState('');
   const [accessRole, setAccessRole] = useState<UserRole>('staff');
   const fileRef = useRef<HTMLInputElement | null>(null);
@@ -217,6 +239,9 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
     setShiftStart('09:00');
     setShiftEnd('18:30');
     setColor(STAFF_COLORS[0]);
+    setLoginEmail('');
+    setLoginPassword('');
+    setStaffFormError(null);
     setShowAdd((v) => !v);
   };
 
@@ -229,11 +254,34 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
     setShiftStart(member.shiftStart);
     setShiftEnd(member.shiftEnd);
     setColor(member.color);
+    setLoginEmail('');
+    setLoginPassword('');
+    setStaffFormError(null);
   };
 
-  const handleSaveStaff = (e: React.FormEvent) => {
+  const handleSaveStaff = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+    setStaffFormError(null);
+
+    if (!editingId && isCloud && (loginEmail.trim() || loginPassword)) {
+      if (!loginEmail.trim()) {
+        setStaffFormError('Enter a login email for this staff member.');
+        return;
+      }
+      if (loginPassword.length < 6) {
+        setStaffFormError('Password must be at least 6 characters.');
+        return;
+      }
+      setSavingStaff(true);
+      const res = await onCreateStaffLogin(loginEmail.trim(), loginPassword);
+      setSavingStaff(false);
+      if (!res.ok) {
+        setStaffFormError(res.error ?? 'Could not create staff login.');
+        return;
+      }
+    }
+
     const payload = {
       name: name.trim(),
       role: role.trim() || 'Stylist',
@@ -250,6 +298,8 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
     setEditingId(null);
     setName('');
     setSpecialty('');
+    setLoginEmail('');
+    setLoginPassword('');
     setShowAdd(false);
   };
 
@@ -379,11 +429,60 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
               </div>
               <button
                 type="submit"
-                className="rounded-lg bg-[#1F4E46] px-4 py-2 text-xs font-semibold text-white hover:bg-[#163A34]"
+                disabled={savingStaff}
+                className="rounded-lg bg-[#1F4E46] px-4 py-2 text-xs font-semibold text-white hover:bg-[#163A34] disabled:opacity-60"
               >
-                {editingId ? 'Save Changes' : 'Add Staff Member'}
+                {savingStaff
+                  ? 'Creating...'
+                  : editingId
+                    ? 'Save Changes'
+                    : 'Add Staff Member'}
               </button>
             </div>
+
+            {!editingId && isCloud && (
+              <div className="rounded-lg border border-[#E6E2D8] bg-[#FAF9F6] p-3 space-y-2">
+                <p className="text-xs font-semibold text-zinc-700">
+                  Staff App Login (View-Only Account — optional)
+                </p>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  <input
+                    type="email"
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    placeholder="Login email (e.g. nimali@mosphere.lk)"
+                    className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+                  />
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      placeholder="Password (min 6 chars)"
+                      className="w-full rounded-lg border border-zinc-300 bg-white py-2 pr-9 pl-3 text-sm focus:border-[#1F4E46] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      className="absolute top-2.5 right-2.5 text-zinc-400 hover:text-zinc-700"
+                      title={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-4 w-4" />
+                      ) : (
+                        <Eye className="h-4 w-4" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {staffFormError && (
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                {staffFormError}
+              </div>
+            )}
           </form>
         )}
 
