@@ -534,7 +534,7 @@ export function useSalonStore(session: Session | null) {
     ) {
       return 'admin';
     }
-    if (!rolesReady) return 'admin';
+    if (!rolesReady) return 'staff';
     const myEmail = session.user.email?.toLowerCase() ?? '';
     const found = userRoles.find((r) => r.email === myEmail);
     return found ? found.role : 'staff';
