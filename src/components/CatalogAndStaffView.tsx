@@ -1,0 +1,444 @@
+import React, { useRef, useState } from 'react';
+import { Download, Plus, RotateCcw, Upload } from 'lucide-react';
+import type { SalonSettings, SalonState, ServiceItem, StaffMember } from '../types/salon';
+import { formatDuration, formatTime12h } from '../utils/time';
+
+interface ServicesViewProps {
+  services: ServiceItem[];
+  currencySymbol: string;
+  onAddService: (input: Omit<ServiceItem, 'id'>) => void;
+  onUpdateService: (id: string, patch: Partial<ServiceItem>) => void;
+}
+
+const CATEGORIES: ServiceItem['category'][] = [
+  'Hair',
+  'Color & Treatment',
+  'Beard & Grooming',
+  'Skin & Nails',
+  'Bridal',
+];
+
+export const ServicesView: React.FC<ServicesViewProps> = ({
+  services,
+  currencySymbol,
+  onAddService,
+  onUpdateService,
+}) => {
+  const [showAdd, setShowAdd] = useState(false);
+  const [name, setName] = useState('');
+  const [category, setCategory] = useState<ServiceItem['category']>('Hair');
+  const [durationMinutes, setDurationMinutes] = useState(60);
+  const [price, setPrice] = useState(3500);
+
+  const handleCreate = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    onAddService({
+      name: name.trim(),
+      category,
+      durationMinutes: Math.max(15, Number(durationMinutes) || 30),
+      price: Math.max(0, Number(price) || 0),
+      active: true,
+    });
+    setName('');
+    setDurationMinutes(60);
+    setPrice(3500);
+    setShowAdd(false);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between rounded-xl border border-[#E6E2D8] bg-white p-4">
+        <div>
+          <h2 className="text-base font-semibold text-zinc-900">Service Menu & Durations</h2>
+          <p className="text-xs text-zinc-500">
+            Active services appear in the front-desk booking drawer.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowAdd((v) => !v)}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#1F4E46] px-4 py-2 text-sm font-semibold text-white hover:bg-[#163A34]"
+        >
+          <Plus className="h-4 w-4" />
+          Add Service
+        </button>
+      </div>
+
+      {showAdd && (
+        <form
+          onSubmit={handleCreate}
+          className="grid grid-cols-1 gap-3 rounded-xl border border-[#D8D3C8] bg-white p-4 sm:grid-cols-5"
+        >
+          <input
+            type="text"
+            required
+            placeholder="Service name *"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="sm:col-span-2 rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+          />
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value as ServiceItem['category'])}
+            className="rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+          >
+            {CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+          <input
+            type="number"
+            min={15}
+            step={15}
+            value={durationMinutes}
+            onChange={(e) => setDurationMinutes(Number(e.target.value))}
+            placeholder="Mins"
+            className="tabular-nums rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+          />
+          <div className="flex gap-2">
+            <input
+              type="number"
+              min={0}
+              step={100}
+              value={price}
+              onChange={(e) => setPrice(Number(e.target.value))}
+              placeholder="Price"
+              className="tabular-nums w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="shrink-0 rounded-lg bg-[#1F4E46] px-4 py-2 text-xs font-semibold text-white hover:bg-[#163A34]"
+            >
+              Save
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="overflow-hidden rounded-xl border border-[#E6E2D8] bg-white shadow-xs">
+        <table className="w-full border-collapse text-left text-sm">
+          <thead>
+            <tr className="border-b border-[#E6E2D8] bg-[#FAF9F6] text-xs font-semibold text-zinc-500">
+              <th className="px-4 py-3">Service</th>
+              <th className="px-4 py-3">Category</th>
+              <th className="px-4 py-3">Duration</th>
+              <th className="px-4 py-3 text-right">Price</th>
+              <th className="px-4 py-3 text-right">Status</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#EFECE6]">
+            {services.map((svc) => (
+              <tr key={svc.id} className={!svc.active ? 'opacity-55' : ''}>
+                <td className="px-4 py-3 font-medium text-zinc-900">{svc.name}</td>
+                <td className="px-4 py-3 text-xs text-zinc-600">{svc.category}</td>
+                <td className="tabular-nums px-4 py-3 text-zinc-700">
+                  {formatDuration(svc.durationMinutes)}
+                </td>
+                <td className="tabular-nums px-4 py-3 text-right font-semibold text-zinc-900">
+                  {currencySymbol}
+                  {svc.price.toLocaleString()}
+                </td>
+                <td className="px-4 py-3 text-right">
+                  <button
+                    type="button"
+                    onClick={() => onUpdateService(svc.id, { active: !svc.active })}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      svc.active
+                        ? 'bg-emerald-50 text-[#1F4E46] hover:bg-emerald-100'
+                        : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+                    }`}
+                  >
+                    {svc.active ? 'Active' : 'Paused'}
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
+
+interface StaffAndSettingsViewProps {
+  state: SalonState;
+  onAddStaff: (input: Omit<StaffMember, 'id'>) => void;
+  onUpdateStaff: (id: string, patch: Partial<StaffMember>) => void;
+  onUpdateSettings: (patch: Partial<SalonSettings>) => void;
+  onResetDemo: () => void;
+  onImportState: (next: SalonState) => void;
+}
+
+const STAFF_COLORS = ['#1F4E46', '#2B5B84', '#7C4D3A', '#5B4B8A', '#8C3B58', '#2F6F4E'];
+
+export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
+  state,
+  onAddStaff,
+  onUpdateStaff,
+  onUpdateSettings,
+  onResetDemo,
+  onImportState,
+}) => {
+  const [showAdd, setShowAdd] = useState(false);
+  const [name, setName] = useState('');
+  const [role, setRole] = useState('Stylist');
+  const [specialty, setSpecialty] = useState('');
+  const [shiftStart, setShiftStart] = useState('09:00');
+  const [shiftEnd, setShiftEnd] = useState('18:30');
+  const [color, setColor] = useState(STAFF_COLORS[0]);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  const handleAddStaff = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    onAddStaff({
+      name: name.trim(),
+      role: role.trim() || 'Stylist',
+      specialty: specialty.trim() || 'General Hair & Care',
+      color,
+      shiftStart,
+      shiftEnd,
+      active: true,
+    });
+    setName('');
+    setSpecialty('');
+    setShowAdd(false);
+  };
+
+  const handleExport = () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `salon-desk-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result)) as SalonState;
+        if (parsed && parsed.settings && Array.isArray(parsed.appointments)) {
+          onImportState(parsed);
+        }
+      } catch {
+        // Ignore invalid JSON
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Staff Roster */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between rounded-xl border border-[#E6E2D8] bg-white p-4">
+          <div>
+            <h2 className="text-base font-semibold text-zinc-900">Staff Roster & Shifts</h2>
+            <p className="text-xs text-zinc-500">
+              Active staff appear as columns on the Daily Schedule timeline.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowAdd((v) => !v)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#1F4E46] px-4 py-2 text-sm font-semibold text-white hover:bg-[#163A34]"
+          >
+            <Plus className="h-4 w-4" />
+            Add Staff
+          </button>
+        </div>
+
+        {showAdd && (
+          <form
+            onSubmit={handleAddStaff}
+            className="grid grid-cols-1 gap-3 rounded-xl border border-[#D8D3C8] bg-white p-4 sm:grid-cols-6"
+          >
+            <input
+              type="text"
+              required
+              placeholder="Staff name *"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="sm:col-span-2 rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+            />
+            <input
+              type="text"
+              placeholder="Role (e.g. Senior Stylist)"
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+              className="rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+            />
+            <input
+              type="time"
+              value={shiftStart}
+              onChange={(e) => setShiftStart(e.target.value)}
+              className="tabular-nums rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+            />
+            <input
+              type="time"
+              value={shiftEnd}
+              onChange={(e) => setShiftEnd(e.target.value)}
+              className="tabular-nums rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+            />
+            <div className="flex items-center gap-2">
+              <select
+                value={color}
+                onChange={(e) => setColor(e.target.value)}
+                className="w-full rounded-lg border border-zinc-300 px-2 py-2 text-xs"
+              >
+                {STAFF_COLORS.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="submit"
+                className="shrink-0 rounded-lg bg-[#1F4E46] px-4 py-2 text-xs font-semibold text-white hover:bg-[#163A34]"
+              >
+                Save
+              </button>
+            </div>
+          </form>
+        )}
+
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {state.staff.map((member) => (
+            <div
+              key={member.id}
+              className={`flex items-center justify-between gap-4 rounded-xl border border-[#E6E2D8] bg-white p-4 ${
+                !member.active ? 'opacity-60' : ''
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <div
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white"
+                  style={{ backgroundColor: member.color }}
+                >
+                  {member.name
+                    .split(' ')
+                    .map((p) => p[0])
+                    .slice(0, 2)
+                    .join('')}
+                </div>
+                <div>
+                  <p className="font-semibold text-zinc-900">{member.name}</p>
+                  <p className="text-xs text-zinc-500">
+                    {member.role} · {member.specialty}
+                  </p>
+                  <p className="tabular-nums mt-0.5 text-xs font-medium text-zinc-700">
+                    Shift: {formatTime12h(member.shiftStart)} – {formatTime12h(member.shiftEnd)}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onUpdateStaff(member.id, { active: !member.active })}
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                  member.active
+                    ? 'bg-emerald-50 text-[#1F4E46] hover:bg-emerald-100'
+                    : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+                }`}
+              >
+                {member.active ? 'On Duty' : 'Off Duty'}
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Desk Settings & Backup */}
+      <div className="rounded-xl border border-[#E6E2D8] bg-white p-5 space-y-4">
+        <div>
+          <h2 className="text-base font-semibold text-zinc-900">Desk Settings & Data Backup</h2>
+          <p className="text-xs text-zinc-500">
+            All data is saved locally on this device. Export a JSON backup anytime.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-zinc-600">Salon Name</label>
+            <input
+              type="text"
+              value={state.settings.salonName}
+              onChange={(e) => onUpdateSettings({ salonName: e.target.value })}
+              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-zinc-600">
+              Currency Prefix
+            </label>
+            <input
+              type="text"
+              value={state.settings.currencySymbol}
+              onChange={(e) => onUpdateSettings({ currencySymbol: e.target.value })}
+              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-zinc-600">Open Time</label>
+            <input
+              type="time"
+              value={state.settings.openTime}
+              onChange={(e) => onUpdateSettings({ openTime: e.target.value })}
+              className="tabular-nums w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-zinc-600">Close Time</label>
+            <input
+              type="time"
+              value={state.settings.closeTime}
+              onChange={(e) => onUpdateSettings({ closeTime: e.target.value })}
+              className="tabular-nums w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 pt-2">
+          <button
+            type="button"
+            onClick={handleExport}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-800 hover:bg-zinc-50"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export Backup (.json)
+          </button>
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-800 hover:bg-zinc-50"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            Import Backup
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json"
+            onChange={handleImport}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={onResetDemo}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50/60 px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-100/70"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Reset Demo Data
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

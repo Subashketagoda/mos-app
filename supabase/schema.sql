@@ -1,0 +1,114 @@
+-- Mosphere Staff Desk — Supabase Postgres Schema + RLS + Realtime
+-- Paste this into Supabase Dashboard -> SQL Editor -> Run
+
+-- 1. Salon Settings (single-row config)
+create table if not exists public.salon_settings (
+  id text primary key default 'default',
+  salon_name text not null default 'Mosphere',
+  currency_symbol text not null default 'Rs. ',
+  open_time text not null default '08:30',
+  close_time text not null default '20:00',
+  slot_step_minutes integer not null default 15,
+  active_staff_desk_name text not null default 'Front Desk',
+  updated_at timestamptz not null default now()
+);
+
+-- 2. Staff Members
+create table if not exists public.staff (
+  id text primary key,
+  name text not null,
+  role text not null,
+  specialty text not null default '',
+  color text not null default '#1F4E46',
+  shift_start text not null default '09:00',
+  shift_end text not null default '18:30',
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+-- 3. Services
+create table if not exists public.services (
+  id text primary key,
+  name text not null,
+  category text not null,
+  duration_minutes integer not null default 60,
+  price numeric not null default 0,
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+-- 4. Clients
+create table if not exists public.clients (
+  id text primary key,
+  name text not null,
+  phone text not null default '',
+  email text,
+  preferred_staff_id text references public.staff(id) on delete set null,
+  notes text not null default '',
+  vip boolean not null default false,
+  created_at text not null
+);
+
+-- 5. Appointments
+create table if not exists public.appointments (
+  id text primary key,
+  client_id text not null references public.clients(id) on delete cascade,
+  staff_id text not null references public.staff(id) on delete restrict,
+  service_ids text[] not null default '{}',
+  date text not null,
+  start_time text not null,
+  duration_minutes integer not null default 60,
+  price numeric not null default 0,
+  status text not null default 'confirmed',
+  source text not null default 'phone',
+  notes text not null default '',
+  created_at text not null,
+  updated_at text not null
+);
+
+create index if not exists idx_appointments_date on public.appointments(date);
+create index if not exists idx_appointments_staff_date on public.appointments(staff_id, date);
+
+-- 6. Row Level Security: ONLY authenticated Mosphere staff can read/write
+alter table public.salon_settings enable row level security;
+alter table public.staff enable row level security;
+alter table public.services enable row level security;
+alter table public.clients enable row level security;
+alter table public.appointments enable row level security;
+
+drop policy if exists "Staff full access salon_settings" on public.salon_settings;
+create policy "Staff full access salon_settings"
+  on public.salon_settings for all
+  using (auth.role() = 'authenticated')
+  with check (auth.role() = 'authenticated');
+
+drop policy if exists "Staff full access staff" on public.staff;
+create policy "Staff full access staff"
+  on public.staff for all
+  using (auth.role() = 'authenticated')
+  with check (auth.role() = 'authenticated');
+
+drop policy if exists "Staff full access services" on public.services;
+create policy "Staff full access services"
+  on public.services for all
+  using (auth.role() = 'authenticated')
+  with check (auth.role() = 'authenticated');
+
+drop policy if exists "Staff full access clients" on public.clients;
+create policy "Staff full access clients"
+  on public.clients for all
+  using (auth.role() = 'authenticated')
+  with check (auth.role() = 'authenticated');
+
+drop policy if exists "Staff full access appointments" on public.appointments;
+create policy "Staff full access appointments"
+  on public.appointments for all
+  using (auth.role() = 'authenticated')
+  with check (auth.role() = 'authenticated');
+
+-- 7. Enable Realtime sync across all staff phones & PCs
+alter publication supabase_realtime add table public.salon_settings;
+alter publication supabase_realtime add table public.staff;
+alter publication supabase_realtime add table public.services;
+alter publication supabase_realtime add table public.clients;
+alter publication supabase_realtime add table public.appointments;

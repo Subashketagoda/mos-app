@@ -1,0 +1,59 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+
+const RUNTIME_CFG_KEY = 'mosphere_supabase_runtime_cfg';
+
+export interface SupabaseConfig {
+  url: string;
+  anonKey: string;
+}
+
+export function getSupabaseConfig(): SupabaseConfig | null {
+  const envUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;
+  const envKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
+
+  if (envUrl && envKey) {
+    return { url: envUrl.trim(), anonKey: envKey.trim() };
+  }
+
+  try {
+    const raw = localStorage.getItem(RUNTIME_CFG_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as SupabaseConfig;
+      if (parsed.url && parsed.anonKey) {
+        return { url: parsed.url.trim(), anonKey: parsed.anonKey.trim() };
+      }
+    }
+  } catch {
+    // Ignore invalid stored config
+  }
+
+  return null;
+}
+
+export function saveRuntimeSupabaseConfig(cfg: SupabaseConfig) {
+  localStorage.setItem(RUNTIME_CFG_KEY, JSON.stringify(cfg));
+}
+
+export function clearRuntimeSupabaseConfig() {
+  localStorage.removeItem(RUNTIME_CFG_KEY);
+}
+
+let cachedClient: SupabaseClient | null = null;
+let cachedKey = '';
+
+export function getSupabaseClient(): SupabaseClient | null {
+  const cfg = getSupabaseConfig();
+  if (!cfg) return null;
+
+  const sig = `${cfg.url}|${cfg.anonKey}`;
+  if (!cachedClient || cachedKey !== sig) {
+    cachedClient = createClient(cfg.url, cfg.anonKey, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+      },
+    });
+    cachedKey = sig;
+  }
+  return cachedClient;
+}
