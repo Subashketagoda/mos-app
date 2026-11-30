@@ -60,6 +60,7 @@ export function App() {
     syncing,
     currentRole,
     userRoles,
+    rolesReady,
     setLocalRole,
     setUserRole,
     removeUserRole,
@@ -388,6 +389,14 @@ export function App() {
 
       {/* Main Workspace */}
       <main className="mx-auto max-w-[1600px] px-4 py-5 sm:px-6">
+        {isCloud && !rolesReady && (
+          <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+            <strong>Action needed in Supabase:</strong> Run the updated{' '}
+            <code className="rounded bg-amber-100 px-1 py-0.5 font-mono">supabase/schema.sql</code>{' '}
+            in Supabase SQL Editor to create the <code className="font-mono">user_roles</code>{' '}
+            table so Staff accounts become View-Only.
+          </div>
+        )}
         {activeTab === 'schedule' && (
           <div className="space-y-3">
             {/* Timeline Toolbar */}

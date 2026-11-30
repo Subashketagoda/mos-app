@@ -547,6 +547,7 @@ export function useSalonStore(session: Session | null) {
     syncError,
     currentRole,
     userRoles,
+    rolesReady,
     setLocalRole,
     setUserRole,
     removeUserRole,
