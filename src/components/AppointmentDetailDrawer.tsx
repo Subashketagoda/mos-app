@@ -72,10 +72,13 @@ export const AppointmentDetailDrawer: React.FC<AppointmentDetailDrawerProps> = (
               {client?.vip && <Sparkles className="ml-1.5 inline h-4 w-4 text-amber-600" />}
             </h2>
             {client?.phone && (
-              <p className="mt-0.5 flex items-center gap-1.5 text-xs text-zinc-600">
+              <a
+                href={`tel:${client.phone.replace(/\s+/g, '')}`}
+                className="mt-0.5 inline-flex items-center gap-1.5 text-xs font-medium text-[#1F4E46] hover:underline"
+              >
                 <Phone className="h-3.5 w-3.5" />
                 <span className="tabular-nums">{client.phone}</span>
-              </p>
+              </a>
             )}
           </div>
           <button

@@ -7,6 +7,7 @@ import {
   Clock,
   LogOut,
   Plus,
+  Search,
   Settings,
   Sparkles,
   UserPlus,
@@ -78,6 +79,7 @@ export function App() {
   const [selectedDate, setSelectedDate] = useState<string>(getTodayISO);
   const [selectedStaffFilter, setSelectedStaffFilter] = useState<string>('all');
   const [showCancelled, setShowCancelled] = useState<boolean>(false);
+  const [scheduleSearch, setScheduleSearch] = useState<string>('');
 
   // Drawers
   const [bookingDrawerOpen, setBookingDrawerOpen] = useState(false);
@@ -296,7 +298,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => openNewBooking({ walkIn: true })}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#1F4E46]/30 bg-[#ECFDF5] px-3.5 py-2 text-xs font-semibold text-[#1F4E46] transition-colors hover:bg-[#D1FAE5]"
+                  className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-[#1F4E46]/30 bg-[#ECFDF5] px-3.5 py-2 text-xs font-semibold text-[#1F4E46] transition-colors hover:bg-[#D1FAE5]"
                 >
                   <UserPlus className="h-3.5 w-3.5" />
                   Walk-In
@@ -304,7 +306,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => openNewBooking({ walkIn: false })}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#1F4E46] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#163A34]"
+                  className="hidden md:inline-flex items-center gap-1.5 rounded-lg bg-[#1F4E46] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#163A34]"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   New Booking
@@ -378,7 +380,7 @@ export function App() {
       </header>
 
       {/* Main Workspace */}
-      <main className="mx-auto max-w-[1600px] px-4 py-5 sm:px-6">
+      <main className="mx-auto max-w-[1600px] px-4 py-4 pb-24 sm:px-6 md:py-5 md:pb-8">
         {isCloud && !rolesReady && (
           <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">
             <strong>Action needed in Supabase:</strong> Run the updated{' '}
@@ -389,6 +391,27 @@ export function App() {
         )}
         {activeTab === 'schedule' && (
           <div className="space-y-3">
+            {/* Mobile Day Summary Strip */}
+            <div className="flex items-center justify-between rounded-xl border border-[#E6E2D8] bg-white px-3.5 py-2.5 text-xs lg:hidden">
+              <span className="font-medium text-zinc-600">
+                <strong className="tabular-nums text-zinc-900">{dayMetrics.totalBookings}</strong>{' '}
+                bookings ·{' '}
+                <strong className="tabular-nums text-[#1F4E46]">{dayMetrics.activeFloor}</strong>{' '}
+                on floor
+              </span>
+              {isAdmin && (
+                <span className="tabular-nums font-semibold text-zinc-900">
+                  {state.settings.currencySymbol}
+                  {dayMetrics.completedRevenue.toLocaleString()}
+                  <span className="font-normal text-zinc-400">
+                    {' '}
+                    / {state.settings.currencySymbol}
+                    {dayMetrics.expectedRevenue.toLocaleString()}
+                  </span>
+                </span>
+              )}
+            </div>
+
             {/* Timeline Toolbar */}
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
@@ -425,15 +448,27 @@ export function App() {
                   ))}
               </div>
 
-              <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-zinc-600">
-                <input
-                  type="checkbox"
-                  checked={showCancelled}
-                  onChange={(e) => setShowCancelled(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-zinc-300 accent-[#1F4E46]"
-                />
-                Show Cancelled / No-Show
-              </label>
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="relative flex-1 sm:w-52 sm:flex-none">
+                  <Search className="pointer-events-none absolute top-2 left-2.5 h-3.5 w-3.5 text-zinc-400" />
+                  <input
+                    type="text"
+                    value={scheduleSearch}
+                    onChange={(e) => setScheduleSearch(e.target.value)}
+                    placeholder="Search client or service..."
+                    className="w-full rounded-lg border border-[#E6E2D8] bg-white py-1.5 pr-2.5 pl-8 text-xs focus:border-[#1F4E46] focus:outline-none"
+                  />
+                </div>
+                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-zinc-600">
+                  <input
+                    type="checkbox"
+                    checked={showCancelled}
+                    onChange={(e) => setShowCancelled(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded border-zinc-300 accent-[#1F4E46]"
+                  />
+                  Cancelled
+                </label>
+              </div>
             </div>
 
             <ScheduleTimeline
@@ -448,11 +483,13 @@ export function App() {
               appointments={state.appointments}
               showCancelled={showCancelled}
               selectedStaffFilter={selectedStaffFilter}
+              searchQuery={scheduleSearch}
               readOnly={!isAdmin}
               onSelectSlot={(staffId, startTime) =>
                 isAdmin && openNewBooking({ staffId, startTime, walkIn: false })
               }
               onSelectAppointment={(appt) => setDetailAppointmentId(appt.id)}
+              onStatusChange={handleStatusChange}
             />
           </div>
         )}
@@ -553,6 +590,28 @@ export function App() {
           showToast('Booking deleted');
         }}
       />
+
+      {/* Sticky Mobile Admin Action Bar */}
+      {isAdmin && activeTab === 'schedule' && (
+        <div className="fixed right-0 bottom-0 left-0 z-30 flex items-center gap-2.5 border-t border-[#E6E2D8] bg-white/95 px-4 py-3 backdrop-blur-xs md:hidden">
+          <button
+            type="button"
+            onClick={() => openNewBooking({ walkIn: true })}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#1F4E46]/30 bg-[#ECFDF5] py-2.5 text-xs font-semibold text-[#1F4E46]"
+          >
+            <UserPlus className="h-4 w-4" />
+            Walk-In
+          </button>
+          <button
+            type="button"
+            onClick={() => openNewBooking({ walkIn: false })}
+            className="flex flex-1.5 items-center justify-center gap-1.5 rounded-xl bg-[#1F4E46] py-2.5 text-xs font-semibold text-white shadow-xs"
+          >
+            <Plus className="h-4 w-4" />
+            New Booking
+          </button>
+        </div>
+      )}
 
       {/* Toast */}
       {toast && (

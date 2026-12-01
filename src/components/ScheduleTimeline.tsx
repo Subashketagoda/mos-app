@@ -1,6 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Clock, Plus, Sparkles, UserCheck } from 'lucide-react';
-import type { Appointment, Client, ServiceItem, StaffMember } from '../types/salon';
+import { AlertCircle, ArrowRight, Clock, Plus, Sparkles, UserCheck } from 'lucide-react';
+import type {
+  Appointment,
+  AppointmentStatus,
+  Client,
+  ServiceItem,
+  StaffMember,
+} from '../types/salon';
 import { STATUS_META } from '../utils/status';
 import {
   formatDuration,
@@ -22,9 +28,11 @@ interface ScheduleTimelineProps {
   appointments: Appointment[];
   showCancelled: boolean;
   selectedStaffFilter: string;
+  searchQuery?: string;
   readOnly?: boolean;
   onSelectSlot: (staffId: string, startTime: string) => void;
   onSelectAppointment: (appointment: Appointment) => void;
+  onStatusChange?: (id: string, status: AppointmentStatus) => void;
 }
 
 const ROW_HEIGHT = 24; // px per 15-min slot (96px per hour)
@@ -41,9 +49,11 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
   appointments,
   showCancelled,
   selectedStaffFilter,
+  searchQuery = '',
   readOnly = false,
   onSelectSlot,
   onSelectAppointment,
+  onStatusChange,
 }) => {
   const [nowMinutes, setNowMinutes] = useState<number>(() => {
     const now = new Date();
@@ -70,16 +80,6 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
     return active.filter((s) => s.id === selectedStaffFilter);
   }, [staff, selectedStaffFilter]);
 
-  const dayAppointments = useMemo(() => {
-    return appointments.filter((a) => {
-      if (a.date !== date) return false;
-      if (!showCancelled && (a.status === 'cancelled' || a.status === 'no_show')) {
-        return false;
-      }
-      return true;
-    });
-  }, [appointments, date, showCancelled]);
-
   const clientMap = useMemo(
     () => new Map(clients.map((c) => [c.id, c])),
     [clients]
@@ -88,8 +88,30 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
     () => new Map(services.map((s) => [s.id, s])),
     [services]
   );
-
   const staffMap = useMemo(() => new Map(staff.map((s) => [s.id, s])), [staff]);
+
+  const dayAppointments = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return appointments.filter((a) => {
+      if (a.date !== date) return false;
+      if (!showCancelled && (a.status === 'cancelled' || a.status === 'no_show')) {
+        return false;
+      }
+      if (!q) return true;
+      const client = clientMap.get(a.clientId);
+      const stylist = staffMap.get(a.staffId);
+      const svcNames = a.serviceIds
+        .map((id) => serviceMap.get(id)?.name ?? '')
+        .join(' ')
+        .toLowerCase();
+      return (
+        (client?.name.toLowerCase().includes(q) ?? false) ||
+        (client?.phone.toLowerCase().includes(q) ?? false) ||
+        (stylist?.name.toLowerCase().includes(q) ?? false) ||
+        svcNames.includes(q)
+      );
+    });
+  }, [appointments, date, showCancelled, searchQuery, clientMap, staffMap, serviceMap]);
 
   const sortedMobileAppointments = useMemo(() => {
     const visibleIds = new Set(visibleStaff.map((s) => s.id));
@@ -188,7 +210,7 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
                   {svcNames || 'Custom Service'}
                 </p>
 
-                <div className="mt-2.5 flex items-center justify-between border-t border-[#F3F1EC] pt-2 text-xs">
+                <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#F3F1EC] pt-2 text-xs">
                   <div className="flex items-center gap-1.5 text-zinc-600">
                     <span
                       className="h-2.5 w-2.5 rounded-full"
@@ -198,10 +220,32 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
                       {stylist?.name ?? 'Unassigned'}
                     </span>
                   </div>
-                  <span className="tabular-nums font-semibold text-zinc-900">
-                    {currencySymbol}
-                    {appt.price.toLocaleString()}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="tabular-nums font-semibold text-zinc-900">
+                      {currencySymbol}
+                      {appt.price.toLocaleString()}
+                    </span>
+                    {!readOnly && onStatusChange && meta.nextStatus && meta.nextActionLabel && (
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onStatusChange(appt.id, meta.nextStatus!);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.stopPropagation();
+                            onStatusChange(appt.id, meta.nextStatus!);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg bg-[#1F4E46] px-2.5 py-1 text-[11px] font-semibold text-white"
+                      >
+                        <span>{meta.nextActionLabel}</span>
+                        <ArrowRight className="h-3 w-3" />
+                      </span>
+                    )}
+                  </div>
                 </div>
               </button>
             );
