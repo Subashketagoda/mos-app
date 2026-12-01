@@ -152,26 +152,19 @@ export const AppointmentDetailDrawer: React.FC<AppointmentDetailDrawerProps> = (
               {bookedServices.length > 0 ? (
                 bookedServices.map((svc) => (
                   <div key={svc.id} className="flex items-center justify-between px-4 py-2.5 text-sm">
-                    <div>
-                      <p className="font-medium text-zinc-900">{svc.name}</p>
-                      <p className="tabular-nums text-xs text-zinc-500">
-                        {formatDuration(svc.durationMinutes)}
-                      </p>
-                    </div>
-                    <span className="tabular-nums font-semibold text-zinc-800">
-                      {currencySymbol}
-                      {svc.price.toLocaleString()}
+                    <p className="font-medium text-zinc-900">{svc.name}</p>
+                    <span className="tabular-nums text-xs font-medium text-zinc-500">
+                      {formatDuration(svc.durationMinutes)}
                     </span>
                   </div>
                 ))
               ) : (
                 <div className="px-4 py-3 text-sm text-zinc-500">Custom booking</div>
               )}
-              <div className="flex items-center justify-between bg-[#FAF9F6] px-4 py-3 text-sm font-semibold text-zinc-900">
-                <span>Total</span>
-                <span className="tabular-nums text-base">
-                  {currencySymbol}
-                  {appointment.price.toLocaleString()}
+              <div className="flex items-center justify-between bg-[#FAF9F6] px-4 py-2.5 text-xs font-semibold text-zinc-700">
+                <span>Total Duration</span>
+                <span className="tabular-nums">
+                  {formatDuration(appointment.durationMinutes)}
                 </span>
               </div>
             </div>

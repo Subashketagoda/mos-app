@@ -221,10 +221,6 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="tabular-nums font-semibold text-zinc-900">
-                      {currencySymbol}
-                      {appt.price.toLocaleString()}
-                    </span>
                     {!readOnly && onStatusChange && meta.nextStatus && meta.nextActionLabel && (
                       <span
                         role="button"
@@ -455,10 +451,6 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
                                 {appt.notes && (
                                   <AlertCircle className="ml-0.5 h-2.5 w-2.5 shrink-0" />
                                 )}
-                              </span>
-                              <span className="tabular-nums shrink-0 font-semibold">
-                                {currencySymbol}
-                                {appt.price.toLocaleString()}
                               </span>
                             </div>
                           )}

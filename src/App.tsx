@@ -395,17 +395,6 @@ export function App() {
               <span className="tabular-nums font-medium">
                 <strong className="text-[#1F4E46]">{dayMetrics.activeFloor}</strong> on floor
               </span>
-              <span className="tabular-nums font-medium">
-                Done:{' '}
-                <strong className="text-zinc-900">
-                  {state.settings.currencySymbol}
-                  {dayMetrics.completedRevenue.toLocaleString()}
-                </strong>{' '}
-                <span className="text-zinc-400">
-                  / {state.settings.currencySymbol}
-                  {dayMetrics.expectedRevenue.toLocaleString()}
-                </span>
-              </span>
             </div>
           </div>
         </div>
@@ -431,17 +420,9 @@ export function App() {
                 <strong className="tabular-nums text-[#1F4E46]">{dayMetrics.activeFloor}</strong>{' '}
                 on floor
               </span>
-              {isAdmin && (
-                <span className="tabular-nums font-semibold text-zinc-900">
-                  {state.settings.currencySymbol}
-                  {dayMetrics.completedRevenue.toLocaleString()}
-                  <span className="font-normal text-zinc-400">
-                    {' '}
-                    / {state.settings.currencySymbol}
-                    {dayMetrics.expectedRevenue.toLocaleString()}
-                  </span>
-                </span>
-              )}
+              <span className="text-[11px] font-medium text-zinc-500">
+                {formatReadableDate(selectedDate)}
+              </span>
             </div>
 
             {/* Timeline Toolbar */}

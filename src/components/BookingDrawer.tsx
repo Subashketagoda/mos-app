@@ -406,8 +406,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                 Services ({selectedServiceIds.length} selected)
               </label>
               <span className="tabular-nums text-xs font-medium text-zinc-500">
-                Est. {formatDuration(durationMinutes)} · {currencySymbol}
-                {price.toLocaleString()}
+                Est. {formatDuration(durationMinutes)}
               </span>
             </div>
             <div className="grid max-h-52 grid-cols-1 gap-2 overflow-y-auto rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] p-2.5 sm:grid-cols-2">
@@ -427,8 +426,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                     <div className="min-w-0">
                       <p className="truncate text-xs font-semibold">{svc.name}</p>
                       <p className="tabular-nums mt-0.5 text-[11px] opacity-75">
-                        {formatDuration(svc.durationMinutes)} · {currencySymbol}
-                        {svc.price.toLocaleString()}
+                        {formatDuration(svc.durationMinutes)}
                       </p>
                     </div>
                     {selected && <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#1F4E46]" />}
@@ -438,8 +436,8 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
             </div>
           </div>
 
-          {/* Duration, Price, Source, Status */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {/* Duration, Source, Status */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-zinc-600">
                 Duration (min)
@@ -450,19 +448,6 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                 step={15}
                 value={durationMinutes}
                 onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                className="tabular-nums w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-zinc-600">
-                Price ({currencySymbol.trim()})
-              </label>
-              <input
-                type="number"
-                min={0}
-                step={100}
-                value={price}
-                onChange={(e) => setPrice(Number(e.target.value))}
                 className="tabular-nums w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
               />
             </div>
