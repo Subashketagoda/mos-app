@@ -113,7 +113,6 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
 
     setSubmitting(true);
 
-    // Use explicitly picked client, or exact-name match, or create a new client
     let resolvedClientId = selectedClientId;
     if (!resolvedClientId) {
       const exactMatch = clients.find(
@@ -172,36 +171,36 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/35 backdrop-blur-[1px]">
-      <div className="flex h-full w-full max-w-md flex-col bg-white shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs sm:items-stretch sm:justify-end">
+      <div className="flex max-h-[92vh] w-full flex-col rounded-t-2xl border-t border-zinc-800 bg-[#111114] shadow-2xl sm:max-h-none sm:h-full sm:max-w-md sm:rounded-none sm:border-t-0 sm:border-l">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#E6E2D8] bg-[#FAF9F6] px-6 py-4">
+        <div className="flex items-center justify-between border-b border-zinc-800 bg-[#18181B] px-5 py-4">
           <div>
-            <h2 className="text-lg font-semibold text-zinc-900">
+            <h2 className="text-base font-semibold text-white">
               {editingAppointment
                 ? 'Edit Booking'
                 : isWalkIn
                   ? 'Quick Walk-In'
                   : 'New Booking'}
             </h2>
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-zinc-400">
               {formatTime12h(startTime)} · {date}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-2 text-zinc-500 hover:bg-zinc-200/60 hover:text-zinc-900"
+            className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-800 hover:text-white"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
           {/* Client Name & Optional Phone */}
           <div className="space-y-3">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-zinc-600">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-zinc-400">
                 Client Name *
               </label>
               <input
@@ -214,7 +213,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                   setClientName(e.target.value);
                   setSelectedClientId('');
                 }}
-                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm font-medium text-zinc-900 focus:border-[#1F4E46] focus:outline-none"
+                className="w-full rounded-xl border border-zinc-700 bg-[#18181B] px-3.5 py-2.5 text-sm font-medium text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
               />
             </div>
 
@@ -229,7 +228,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                       setClientName(c.name);
                       setClientPhone(c.phone !== 'No phone' ? c.phone : '');
                     }}
-                    className="rounded-lg border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 py-1 text-xs font-medium text-zinc-700 hover:border-[#1F4E46] hover:bg-[#ECFDF5] hover:text-[#1F4E46]"
+                    className="rounded-lg border border-zinc-700 bg-[#18181B] px-2.5 py-1 text-xs font-medium text-zinc-300 hover:border-emerald-500/60 hover:bg-emerald-500/15 hover:text-emerald-300"
                   >
                     {c.name}
                   </button>
@@ -238,7 +237,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
             )}
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-zinc-600">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-zinc-400">
                 Phone Number (optional)
               </label>
               <input
@@ -246,7 +245,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                 placeholder="e.g. 077 123 4567"
                 value={clientPhone}
                 onChange={(e) => setClientPhone(e.target.value)}
-                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm focus:border-[#1F4E46] focus:outline-none"
+                className="w-full rounded-xl border border-zinc-700 bg-[#18181B] px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
               />
             </div>
           </div>
@@ -254,7 +253,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
           {/* Date & Time */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-zinc-600">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-zinc-400">
                 Date
               </label>
               <input
@@ -262,11 +261,11 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                 required
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="tabular-nums w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm focus:border-[#1F4E46] focus:outline-none"
+                className="tabular-nums w-full rounded-xl border border-zinc-700 bg-[#18181B] px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-zinc-600">
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-zinc-400">
                 Time
               </label>
               <input
@@ -274,24 +273,24 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                 required
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
-                className="tabular-nums w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm focus:border-[#1F4E46] focus:outline-none"
+                className="tabular-nums w-full rounded-xl border border-zinc-700 bg-[#18181B] px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
               />
             </div>
           </div>
 
           {formError && (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+            <div className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-300">
               {formError}
             </div>
           )}
         </form>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-[#E6E2D8] bg-[#FAF9F6] px-6 py-4">
+        <div className="flex items-center justify-between border-t border-zinc-800 bg-[#18181B] px-5 py-4">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+            className="rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2.5 text-sm font-medium text-zinc-300 hover:bg-zinc-800"
           >
             Cancel
           </button>
@@ -299,7 +298,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
             type="button"
             disabled={submitting}
             onClick={handleSubmit}
-            className="rounded-lg bg-[#1F4E46] px-5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-[#163A34] disabled:opacity-60"
+            className="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-500 disabled:opacity-60"
           >
             {submitting
               ? 'Saving...'

@@ -236,7 +236,7 @@ export function App() {
 
   if (supabase && !authChecked) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F7F6F2] text-sm text-zinc-600">
+      <div className="flex min-h-screen items-center justify-center bg-[#09090B] text-sm text-zinc-400">
         Connecting to Mosphere Staff Desk...
       </div>
     );
@@ -247,13 +247,13 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F6F2] text-[#18181B]">
+    <div className="min-h-screen bg-[#09090B] text-zinc-100">
       {/* Top Staff Desk Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#E6E2D8] bg-white/95 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <header className="sticky top-0 z-30 border-b border-zinc-800 bg-[#111114]/95 backdrop-blur-xs">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           {/* Brand + Staff Desk Badge */}
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-black p-0.5 shadow-xs">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-zinc-800 bg-black p-0.5 shadow-xs">
               <img
                 src={`${import.meta.env.BASE_URL}mosphere-logo.png`}
                 alt="Mosphere logo"
@@ -262,36 +262,33 @@ export function App() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-base font-bold tracking-tight text-zinc-900">
+                <h1 className="text-base font-bold tracking-tight text-white">
                   {state.settings.salonName}
                 </h1>
-                <span className="rounded-md bg-[#EFECE6] px-2 py-0.5 text-[11px] font-semibold text-zinc-700">
-                  Staff Desk
-                </span>
                 <span
                   className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold ${
                     isCloud
-                      ? 'bg-emerald-50 text-[#1F4E46]'
-                      : 'bg-zinc-100 text-zinc-500'
+                      ? 'bg-emerald-500/15 text-emerald-300'
+                      : 'bg-zinc-800 text-zinc-400'
                   }`}
                 >
                   <Wifi className="h-2.5 w-2.5" />
-                  {isCloud ? (syncing ? 'Syncing...' : 'Live Sync') : 'Local Mode'}
+                  {isCloud ? (syncing ? 'Syncing...' : 'Live') : 'Local'}
                 </span>
               </div>
-              <p className="text-[11px] text-zinc-500">
-                Grab Life · Internal bookings & chair timeline
+              <p className="text-[11px] text-zinc-400">
+                Grab Life · Staff Desk
               </p>
             </div>
           </div>
 
           {/* Center Date Controls */}
           {activeTab === 'schedule' && (
-            <div className="flex items-center gap-1.5 rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] p-1">
+            <div className="order-3 flex w-full items-center justify-between gap-1.5 rounded-xl border border-zinc-800 bg-[#18181B] p-1 sm:order-2 sm:w-auto">
               <button
                 type="button"
                 onClick={() => setSelectedDate((d) => addDaysISO(d, -1))}
-                className="rounded-lg p-1.5 text-zinc-600 hover:bg-white hover:text-zinc-900"
+                className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
                 title="Previous day"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -301,8 +298,8 @@ export function App() {
                 onClick={() => setSelectedDate(todayISO)}
                 className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
                   selectedDate === todayISO
-                    ? 'bg-[#1F4E46] text-white'
-                    : 'text-zinc-700 hover:bg-white'
+                    ? 'bg-emerald-600 text-white'
+                    : 'text-zinc-300 hover:bg-zinc-800'
                 }`}
               >
                 Today
@@ -311,12 +308,12 @@ export function App() {
                 type="date"
                 value={selectedDate}
                 onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
-                className="tabular-nums rounded-lg bg-transparent px-2 py-1 text-xs font-semibold text-zinc-800 focus:outline-none"
+                className="tabular-nums rounded-lg bg-transparent px-2 py-1 text-xs font-semibold text-zinc-100 focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => setSelectedDate((d) => addDaysISO(d, 1))}
-                className="rounded-lg p-1.5 text-zinc-600 hover:bg-white hover:text-zinc-900"
+                className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white"
                 title="Next day"
               >
                 <ChevronRight className="h-4 w-4" />
@@ -325,34 +322,34 @@ export function App() {
           )}
 
           {/* Primary Staff Actions */}
-          <div className="flex items-center gap-2">
+          <div className="order-2 flex items-center gap-2 sm:order-3">
             {!isCloud && (
               <button
                 type="button"
                 onClick={() => setLocalRole(isAdmin ? 'staff' : 'admin')}
-                className="rounded-lg border border-zinc-200 bg-[#FAF9F6] px-2.5 py-1.5 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-100"
+                className="rounded-lg border border-zinc-700 bg-[#18181B] px-2.5 py-1.5 text-[11px] font-semibold text-zinc-300 hover:bg-zinc-800"
                 title="Switch local preview role"
               >
-                Preview: {isAdmin ? 'Admin' : 'Staff (View)'}
+                {isAdmin ? 'Admin' : 'Staff'}
               </button>
             )}
             <span
-              className={`inline-flex rounded-lg px-2 py-1 text-[11px] font-semibold ${
+              className={`inline-flex rounded-lg px-2.5 py-1 text-[11px] font-semibold ${
                 isAdmin
-                  ? 'bg-[#EFECE6] text-zinc-800'
-                  : 'bg-amber-50 text-amber-800 border border-amber-200'
+                  ? 'bg-zinc-800 text-zinc-200'
+                  : 'border border-amber-500/30 bg-amber-500/15 text-amber-300'
               }`}
             >
               {isAdmin
                 ? 'Admin'
-                : `${staffViewerName ? staffViewerName : 'Staff'} · View Only`}
+                : `${staffViewerName ? staffViewerName : 'Staff'} · View`}
             </span>
             {isAdmin && (
               <>
                 <button
                   type="button"
                   onClick={() => openNewBooking({ walkIn: true })}
-                  className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-[#1F4E46]/30 bg-[#ECFDF5] px-3.5 py-2 text-xs font-semibold text-[#1F4E46] transition-colors hover:bg-[#D1FAE5]"
+                  className="hidden md:inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/25"
                 >
                   <UserPlus className="h-3.5 w-3.5" />
                   Walk-In
@@ -360,7 +357,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => openNewBooking({ walkIn: false })}
-                  className="hidden md:inline-flex items-center gap-1.5 rounded-lg bg-[#1F4E46] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#163A34]"
+                  className="hidden md:inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-emerald-500"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   New Booking
@@ -372,7 +369,7 @@ export function App() {
                 type="button"
                 onClick={handleSignOut}
                 title="Sign out / Switch user"
-                className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-2 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
+                className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 bg-[#18181B] px-2.5 py-2 text-xs font-semibold text-zinc-300 hover:bg-zinc-800 hover:text-white"
               >
                 <LogOut className="h-3.5 w-3.5" />
               </button>
@@ -381,8 +378,8 @@ export function App() {
         </div>
 
         {/* Navigation + Day Pulse Strip */}
-        <div className="border-t border-[#EFECE6] bg-[#FAF9F6]">
-          <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="border-t border-zinc-800 bg-[#09090B]/60">
+          <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6">
             <nav className="flex items-center gap-1 overflow-x-auto">
               {visibleNavItems.map((item) => {
                 const Icon = item.icon;
@@ -394,8 +391,8 @@ export function App() {
                     onClick={() => setActiveTab(item.id)}
                     className={`flex items-center gap-1.5 border-b-2 px-3.5 py-2.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                       active
-                        ? 'border-[#1F4E46] text-[#1F4E46]'
-                        : 'border-transparent text-zinc-600 hover:text-zinc-900'
+                        ? 'border-emerald-500 text-emerald-400'
+                        : 'border-transparent text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" />
@@ -406,16 +403,16 @@ export function App() {
             </nav>
 
             {/* Compact Live Metrics */}
-            <div className="hidden items-center gap-4 text-xs text-zinc-600 lg:flex">
+            <div className="hidden items-center gap-4 text-xs text-zinc-400 lg:flex">
               <span className="flex items-center gap-1.5">
-                <Clock className="h-3.5 w-3.5 text-zinc-400" />
+                <Clock className="h-3.5 w-3.5 text-zinc-500" />
                 <span>{formatReadableDate(selectedDate)}</span>
               </span>
               <span className="tabular-nums font-medium">
-                <strong className="text-zinc-900">{dayMetrics.totalBookings}</strong> bookings
+                <strong className="text-white">{dayMetrics.totalBookings}</strong> bookings
               </span>
               <span className="tabular-nums font-medium">
-                <strong className="text-[#1F4E46]">{dayMetrics.activeFloor}</strong> on floor
+                <strong className="text-emerald-400">{dayMetrics.activeFloor}</strong> on floor
               </span>
             </div>
           </div>
@@ -423,38 +420,38 @@ export function App() {
       </header>
 
       {/* Main Workspace */}
-      <main className="mx-auto max-w-[1600px] px-4 py-4 pb-24 sm:px-6 md:py-5 md:pb-8">
+      <main className="mx-auto max-w-4xl px-4 py-4 pb-24 sm:px-6 md:py-5 md:pb-10">
         {syncError && (
-          <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800">
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs font-medium text-red-300">
             <span>
               <strong>Sync Error:</strong> {syncError}
             </span>
             <button
               type="button"
               onClick={clearSyncError}
-              className="rounded px-2 py-0.5 text-red-700 hover:bg-red-100"
+              className="rounded px-2 py-0.5 text-red-300 hover:bg-red-500/20"
             >
               Dismiss
             </button>
           </div>
         )}
         {isCloud && !rolesReady && (
-          <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+          <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
             <strong>Action needed in Supabase:</strong> Run the updated{' '}
-            <code className="rounded bg-amber-100 px-1 py-0.5 font-mono">supabase/schema.sql</code>{' '}
+            <code className="rounded bg-amber-500/20 px-1 py-0.5 font-mono">supabase/schema.sql</code>{' '}
             in Supabase SQL Editor to create the <code className="font-mono">user_roles</code>{' '}
-            table so Staff accounts become View-Only.
+            table.
           </div>
         )}
         {activeTab === 'schedule' && (
           <div className="space-y-3">
             {/* Mobile Day Summary Strip */}
-            <div className="mx-auto flex max-w-3xl items-center justify-between rounded-xl border border-[#E6E2D8] bg-white px-4 py-2.5 text-xs lg:hidden">
-              <span className="font-medium text-zinc-600">
-                <strong className="tabular-nums text-zinc-900">{dayMetrics.totalBookings}</strong>{' '}
+            <div className="mx-auto flex max-w-2xl items-center justify-between rounded-xl border border-zinc-800 bg-[#111114] px-4 py-2.5 text-xs lg:hidden">
+              <span className="font-medium text-zinc-400">
+                <strong className="tabular-nums text-white">{dayMetrics.totalBookings}</strong>{' '}
                 bookings
               </span>
-              <span className="text-[11px] font-medium text-zinc-500">
+              <span className="text-[11px] font-medium text-zinc-400">
                 {formatReadableDate(selectedDate)}
               </span>
             </div>
@@ -580,11 +577,11 @@ export function App() {
 
       {/* Sticky Mobile Admin Action Bar */}
       {isAdmin && activeTab === 'schedule' && (
-        <div className="fixed right-0 bottom-0 left-0 z-30 flex items-center gap-2.5 border-t border-[#E6E2D8] bg-white/95 px-4 py-3 backdrop-blur-xs md:hidden">
+        <div className="fixed right-0 bottom-0 left-0 z-30 flex items-center gap-2.5 border-t border-zinc-800 bg-[#111114]/95 px-4 py-3 backdrop-blur-xs md:hidden">
           <button
             type="button"
             onClick={() => openNewBooking({ walkIn: true })}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#1F4E46]/30 bg-[#ECFDF5] py-2.5 text-xs font-semibold text-[#1F4E46]"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/15 py-2.5 text-xs font-semibold text-emerald-300"
           >
             <UserPlus className="h-4 w-4" />
             Walk-In
@@ -592,7 +589,7 @@ export function App() {
           <button
             type="button"
             onClick={() => openNewBooking({ walkIn: false })}
-            className="flex flex-1.5 items-center justify-center gap-1.5 rounded-xl bg-[#1F4E46] py-2.5 text-xs font-semibold text-white shadow-xs"
+            className="flex flex-1.5 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-xs font-semibold text-white shadow-xs"
           >
             <Plus className="h-4 w-4" />
             New Booking
@@ -602,7 +599,7 @@ export function App() {
 
       {/* Toast */}
       {toast && (
-        <div className="fixed right-5 bottom-5 z-50 flex items-center gap-2 rounded-xl bg-zinc-900 px-4 py-2.5 text-xs font-semibold text-white shadow-lg">
+        <div className="fixed right-4 bottom-20 z-50 flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2.5 text-xs font-semibold text-white shadow-lg md:bottom-5">
           <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
           <span>{toast}</span>
         </div>

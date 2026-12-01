@@ -65,17 +65,17 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between rounded-xl border border-[#E6E2D8] bg-white p-4">
+      <div className="flex items-center justify-between rounded-xl border border-zinc-800 bg-[#111114] p-4">
         <div>
-          <h2 className="text-base font-semibold text-zinc-900">Service Menu & Durations</h2>
-          <p className="text-xs text-zinc-500">
+          <h2 className="text-base font-semibold text-white">Service Menu & Durations</h2>
+          <p className="text-xs text-zinc-400">
             Active services appear in the front-desk booking drawer.
           </p>
         </div>
         <button
           type="button"
           onClick={() => setShowAdd((v) => !v)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#1F4E46] px-4 py-2 text-sm font-semibold text-white hover:bg-[#163A34]"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500"
         >
           <Plus className="h-4 w-4" />
           Add Service
@@ -85,7 +85,7 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
       {showAdd && (
         <form
           onSubmit={handleCreate}
-          className="grid grid-cols-1 gap-3 rounded-xl border border-[#D8D3C8] bg-white p-4 sm:grid-cols-5"
+          className="grid grid-cols-1 gap-3 rounded-xl border border-zinc-700 bg-[#111114] p-4 sm:grid-cols-5"
         >
           <input
             type="text"
@@ -93,12 +93,12 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
             placeholder="Service name *"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="sm:col-span-2 rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+            className="sm:col-span-2 rounded-lg border border-zinc-700 bg-[#18181B] text-white px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
           />
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value as ServiceItem['category'])}
-            className="rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+            className="rounded-lg border border-zinc-700 bg-[#18181B] text-white px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
           >
             {CATEGORIES.map((cat) => (
               <option key={cat} value={cat}>
@@ -113,7 +113,7 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
             value={durationMinutes}
             onChange={(e) => setDurationMinutes(Number(e.target.value))}
             placeholder="Mins"
-            className="tabular-nums rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+            className="tabular-nums rounded-lg border border-zinc-700 bg-[#18181B] text-white px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
           />
           <div className="flex gap-2">
             <input
@@ -123,11 +123,11 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
               value={price}
               onChange={(e) => setPrice(Number(e.target.value))}
               placeholder="Price"
-              className="tabular-nums w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+              className="tabular-nums w-full rounded-lg border border-zinc-700 bg-[#18181B] text-white px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
             />
             <button
               type="submit"
-              className="shrink-0 rounded-lg bg-[#1F4E46] px-4 py-2 text-xs font-semibold text-white hover:bg-[#163A34]"
+              className="shrink-0 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
             >
               Save
             </button>
@@ -135,10 +135,10 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
         </form>
       )}
 
-      <div className="overflow-hidden rounded-xl border border-[#E6E2D8] bg-white shadow-xs">
+      <div className="overflow-hidden rounded-xl border border-zinc-800 bg-[#111114] shadow-xs">
         <table className="w-full border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b border-[#E6E2D8] bg-[#FAF9F6] text-xs font-semibold text-zinc-500">
+            <tr className="border-b border-zinc-800 bg-[#18181B] text-xs font-semibold text-zinc-400">
               <th className="px-4 py-3">Service</th>
               <th className="px-4 py-3">Category</th>
               <th className="px-4 py-3">Duration</th>
@@ -146,15 +146,15 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
               <th className="px-4 py-3 text-right">Status</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#EFECE6]">
+          <tbody className="divide-y divide-zinc-800">
             {services.map((svc) => (
               <tr key={svc.id} className={!svc.active ? 'opacity-55' : ''}>
-                <td className="px-4 py-3 font-medium text-zinc-900">{svc.name}</td>
-                <td className="px-4 py-3 text-xs text-zinc-600">{svc.category}</td>
-                <td className="tabular-nums px-4 py-3 text-zinc-700">
+                <td className="px-4 py-3 font-medium text-white">{svc.name}</td>
+                <td className="px-4 py-3 text-xs text-zinc-400">{svc.category}</td>
+                <td className="tabular-nums px-4 py-3 text-zinc-300">
                   {formatDuration(svc.durationMinutes)}
                 </td>
-                <td className="tabular-nums px-4 py-3 text-right font-semibold text-zinc-900">
+                <td className="tabular-nums px-4 py-3 text-right font-semibold text-white">
                   {currencySymbol}
                   {svc.price.toLocaleString()}
                 </td>
@@ -164,8 +164,8 @@ export const ServicesView: React.FC<ServicesViewProps> = ({
                     onClick={() => onUpdateService(svc.id, { active: !svc.active })}
                     className={`rounded-full px-3 py-1 text-xs font-semibold ${
                       svc.active
-                        ? 'bg-emerald-50 text-[#1F4E46] hover:bg-emerald-100'
-                        : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+                        ? 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-100'
+                        : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-200'
                     }`}
                   >
                     {svc.active ? 'Active' : 'Paused'}
@@ -335,17 +335,17 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
     <div className="space-y-6">
       {/* Staff Roster */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between rounded-xl border border-[#E6E2D8] bg-white p-4">
+        <div className="flex items-center justify-between rounded-xl border border-zinc-800 bg-[#111114] p-4">
           <div>
-            <h2 className="text-base font-semibold text-zinc-900">Staff Roster & Shifts</h2>
-            <p className="text-xs text-zinc-500">
+            <h2 className="text-base font-semibold text-white">Staff Roster & Shifts</h2>
+            <p className="text-xs text-zinc-400">
               Active staff appear as columns on the Daily Schedule timeline.
             </p>
           </div>
           <button
             type="button"
             onClick={openAddForm}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#1F4E46] px-4 py-2 text-sm font-semibold text-white hover:bg-[#163A34]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-500"
           >
             <Plus className="h-4 w-4" />
             Add Staff
@@ -355,10 +355,10 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
         {showAdd && (
           <form
             onSubmit={handleSaveStaff}
-            className="space-y-3 rounded-xl border border-[#D8D3C8] bg-white p-4"
+            className="space-y-3 rounded-xl border border-zinc-700 bg-[#111114] p-4"
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-400">
                 {editingId ? 'Edit Staff Member' : 'New Staff Member'}
               </h3>
               <button
@@ -367,7 +367,7 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
                   setShowAdd(false);
                   setEditingId(null);
                 }}
-                className="text-xs font-medium text-zinc-500 hover:text-zinc-900"
+                className="text-xs font-medium text-zinc-400 hover:text-white"
               >
                 Cancel
               </button>
@@ -379,21 +379,21 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
                 placeholder="Staff name *"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="sm:col-span-2 rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+                className="sm:col-span-2 rounded-lg border border-zinc-700 bg-[#18181B] text-white px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
               />
               <input
                 type="text"
                 placeholder="Role (e.g. Senior Stylist)"
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
-                className="rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+                className="rounded-lg border border-zinc-700 bg-[#18181B] text-white px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
               />
               <input
                 type="text"
                 placeholder="Specialty (e.g. Balayage, Cuts)"
                 value={specialty}
                 onChange={(e) => setSpecialty(e.target.value)}
-                className="sm:col-span-2 rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+                className="sm:col-span-2 rounded-lg border border-zinc-700 bg-[#18181B] text-white px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
               />
               <div className="flex items-center gap-2">
                 {STAFF_COLORS.map((c) => (
@@ -411,26 +411,26 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
               </div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs text-zinc-600">
+              <div className="flex items-center gap-2 text-xs text-zinc-400">
                 <span>Shift:</span>
                 <input
                   type="time"
                   value={shiftStart}
                   onChange={(e) => setShiftStart(e.target.value)}
-                  className="tabular-nums rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs focus:border-[#1F4E46] focus:outline-none"
+                  className="tabular-nums rounded-lg border border-zinc-700 bg-[#18181B] text-white px-2.5 py-1.5 text-xs focus:border-[#1F4E46] focus:outline-none"
                 />
                 <span>to</span>
                 <input
                   type="time"
                   value={shiftEnd}
                   onChange={(e) => setShiftEnd(e.target.value)}
-                  className="tabular-nums rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs focus:border-[#1F4E46] focus:outline-none"
+                  className="tabular-nums rounded-lg border border-zinc-700 bg-[#18181B] text-white px-2.5 py-1.5 text-xs focus:border-[#1F4E46] focus:outline-none"
                 />
               </div>
               <button
                 type="submit"
                 disabled={savingStaff}
-                className="rounded-lg bg-[#1F4E46] px-4 py-2 text-xs font-semibold text-white hover:bg-[#163A34] disabled:opacity-60"
+                className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-60"
               >
                 {savingStaff
                   ? 'Creating...'
@@ -441,8 +441,8 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
             </div>
 
             {!editingId && isCloud && (
-              <div className="rounded-lg border border-[#E6E2D8] bg-[#FAF9F6] p-3 space-y-2">
-                <p className="text-xs font-semibold text-zinc-700">
+              <div className="rounded-lg border border-zinc-800 bg-[#18181B] p-3 space-y-2">
+                <p className="text-xs font-semibold text-zinc-300">
                   Staff App Login (View-Only Account — optional)
                 </p>
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -451,7 +451,7 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
                     value={loginEmail}
                     onChange={(e) => setLoginEmail(e.target.value)}
                     placeholder="Login email (e.g. nimali@mosphere.lk)"
-                    className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+                    className="rounded-lg border border-zinc-700 bg-[#18181B] text-white px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
                   />
                   <div className="relative">
                     <input
@@ -459,12 +459,12 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
                       placeholder="Password (min 6 chars)"
-                      className="w-full rounded-lg border border-zinc-300 bg-white py-2 pr-9 pl-3 text-sm focus:border-[#1F4E46] focus:outline-none"
+                      className="w-full rounded-lg border border-zinc-700 bg-[#18181B] text-white py-2 pr-9 pl-3 text-sm focus:border-[#1F4E46] focus:outline-none"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      className="absolute top-2.5 right-2.5 text-zinc-400 hover:text-zinc-700"
+                      className="absolute top-2.5 right-2.5 text-zinc-400 hover:text-zinc-300"
                       title={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? (
@@ -492,7 +492,7 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
             return (
               <div
                 key={member.id}
-                className={`flex items-center justify-between gap-4 rounded-xl border border-[#E6E2D8] bg-white p-4 ${
+                className={`flex items-center justify-between gap-4 rounded-xl border border-zinc-800 bg-[#111114] p-4 ${
                   !member.active ? 'opacity-60' : ''
                 }`}
               >
@@ -508,11 +508,11 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
                       .join('')}
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate font-semibold text-zinc-900">{member.name}</p>
-                    <p className="truncate text-xs text-zinc-500">
+                    <p className="truncate font-semibold text-white">{member.name}</p>
+                    <p className="truncate text-xs text-zinc-400">
                       {member.role} · {member.specialty}
                     </p>
-                    <p className="tabular-nums mt-0.5 text-xs font-medium text-zinc-700">
+                    <p className="tabular-nums mt-0.5 text-xs font-medium text-zinc-300">
                       Shift: {formatTime12h(member.shiftStart)} – {formatTime12h(member.shiftEnd)}
                     </p>
                   </div>
@@ -522,7 +522,7 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
                     type="button"
                     onClick={() => startEditStaff(member)}
                     title="Edit staff"
-                    className="rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+                    className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-white"
                   >
                     <Edit3 className="h-3.5 w-3.5" />
                   </button>
@@ -541,8 +541,8 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
                     onClick={() => onUpdateStaff(member.id, { active: !member.active })}
                     className={`rounded-full px-3 py-1 text-xs font-semibold ${
                       member.active
-                        ? 'bg-emerald-50 text-[#1F4E46] hover:bg-emerald-100'
-                        : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+                        ? 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-100'
+                        : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-200'
                     }`}
                   >
                     {member.active ? 'On Duty' : 'Off Duty'}
@@ -555,50 +555,50 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
       </div>
 
       {/* Desk Settings & Backup */}
-      <div className="rounded-xl border border-[#E6E2D8] bg-white p-5 space-y-4">
+      <div className="rounded-xl border border-zinc-800 bg-[#111114] p-5 space-y-4">
         <div>
-          <h2 className="text-base font-semibold text-zinc-900">Desk Settings & Data Backup</h2>
-          <p className="text-xs text-zinc-500">
+          <h2 className="text-base font-semibold text-white">Desk Settings & Data Backup</h2>
+          <p className="text-xs text-zinc-400">
             All data is saved locally on this device. Export a JSON backup anytime.
           </p>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-zinc-600">Salon Name</label>
+            <label className="mb-1 block text-xs font-semibold text-zinc-400">Salon Name</label>
             <input
               type="text"
               value={state.settings.salonName}
               onChange={(e) => onUpdateSettings({ salonName: e.target.value })}
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+              className="w-full rounded-lg border border-zinc-700 bg-[#18181B] text-white px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-zinc-600">
+            <label className="mb-1 block text-xs font-semibold text-zinc-400">
               Currency Prefix
             </label>
             <input
               type="text"
               value={state.settings.currencySymbol}
               onChange={(e) => onUpdateSettings({ currencySymbol: e.target.value })}
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+              className="w-full rounded-lg border border-zinc-700 bg-[#18181B] text-white px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-zinc-600">Open Time</label>
+            <label className="mb-1 block text-xs font-semibold text-zinc-400">Open Time</label>
             <input
               type="time"
               value={state.settings.openTime}
               onChange={(e) => onUpdateSettings({ openTime: e.target.value })}
-              className="tabular-nums w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+              className="tabular-nums w-full rounded-lg border border-zinc-700 bg-[#18181B] text-white px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-zinc-600">Close Time</label>
+            <label className="mb-1 block text-xs font-semibold text-zinc-400">Close Time</label>
             <input
               type="time"
               value={state.settings.closeTime}
               onChange={(e) => onUpdateSettings({ closeTime: e.target.value })}
-              className="tabular-nums w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+              className="tabular-nums w-full rounded-lg border border-zinc-700 bg-[#18181B] text-white px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
             />
           </div>
         </div>
@@ -607,7 +607,7 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
           <button
             type="button"
             onClick={handleExport}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-800 hover:bg-zinc-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-[#18181B] text-white px-3.5 py-2 text-xs font-semibold text-zinc-200 hover:bg-zinc-50"
           >
             <Download className="h-3.5 w-3.5" />
             Export Backup (.json)
@@ -615,7 +615,7 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-800 hover:bg-zinc-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-[#18181B] text-white px-3.5 py-2 text-xs font-semibold text-zinc-200 hover:bg-zinc-50"
           >
             <Upload className="h-3.5 w-3.5" />
             Import Backup
@@ -639,14 +639,14 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
       </div>
 
       {/* App Login Roles (Admin vs Staff View-Only) */}
-      <div className="rounded-xl border border-[#E6E2D8] bg-white p-5 space-y-4">
+      <div className="rounded-xl border border-zinc-800 bg-[#111114] p-5 space-y-4">
         <div className="flex items-start gap-2.5">
           <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#1F4E46]" />
           <div>
-            <h2 className="text-base font-semibold text-zinc-900">
+            <h2 className="text-base font-semibold text-white">
               App Login Roles (Admin vs Staff View-Only)
             </h2>
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-zinc-400">
               <strong>Admin</strong> can add/edit bookings, clients, services & settings.{' '}
               <strong>Staff</strong> can only view bookings. Any login email not listed as Admin
               defaults to Staff (View-Only).
@@ -669,40 +669,40 @@ export const StaffAndSettingsView: React.FC<StaffAndSettingsViewProps> = ({
             value={accessEmail}
             onChange={(e) => setAccessEmail(e.target.value)}
             placeholder="Login email (e.g. stylist@mosphere.lk)"
-            className="min-w-[220px] flex-1 rounded-lg border border-zinc-300 px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
+            className="min-w-[220px] flex-1 rounded-lg border border-zinc-700 bg-[#18181B] text-white px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
           />
           <select
             value={accessRole}
             onChange={(e) => setAccessRole(e.target.value as UserRole)}
-            className="rounded-lg border border-zinc-300 px-3 py-2 text-sm font-medium focus:border-[#1F4E46] focus:outline-none"
+            className="rounded-lg border border-zinc-700 bg-[#18181B] text-white px-3 py-2 text-sm font-medium focus:border-[#1F4E46] focus:outline-none"
           >
             <option value="staff">Staff (View-Only)</option>
             <option value="admin">Admin (Full Access)</option>
           </select>
           <button
             type="submit"
-            className="rounded-lg bg-[#1F4E46] px-4 py-2 text-xs font-semibold text-white hover:bg-[#163A34]"
+            className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
           >
             Save Role
           </button>
         </form>
 
         {userRoles.length > 0 && (
-          <div className="divide-y divide-[#EFECE6] rounded-lg border border-[#E6E2D8]">
+          <div className="divide-y divide-zinc-800 rounded-lg border border-zinc-800">
             {userRoles.map((entry) => (
               <div
                 key={entry.email}
                 className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm"
               >
-                <span className="font-medium text-zinc-800">{entry.email}</span>
+                <span className="font-medium text-zinc-200">{entry.email}</span>
                 <div className="flex items-center gap-2">
                   <select
                     value={entry.role}
                     onChange={(e) => onSetUserRole(entry.email, e.target.value as UserRole)}
                     className={`rounded-md border px-2 py-1 text-xs font-semibold ${
                       entry.role === 'admin'
-                        ? 'border-emerald-200 bg-emerald-50 text-[#1F4E46]'
-                        : 'border-zinc-200 bg-zinc-50 text-zinc-700'
+                        ? 'border-emerald-200 bg-emerald-500/15 text-emerald-300'
+                        : 'border-zinc-200 bg-zinc-50 text-zinc-300'
                     }`}
                   >
                     <option value="staff">Staff (View-Only)</option>

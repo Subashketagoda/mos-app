@@ -49,16 +49,16 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
   }, [appointments, date]);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-3">
+    <div className="mx-auto max-w-2xl space-y-3">
       {dayBookings.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-[#E6E2D8] bg-white px-6 py-16 text-center shadow-xs">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FAF9F6] text-zinc-400">
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-zinc-800 bg-[#111114] px-6 py-16 text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#18181B] text-zinc-500">
             <Calendar className="h-6 w-6" />
           </div>
-          <p className="mt-3 text-base font-semibold text-zinc-900">
+          <p className="mt-3 text-base font-semibold text-zinc-100">
             No bookings for {formatReadableDate(date)}
           </p>
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="mt-1 text-xs text-zinc-400">
             {readOnly
               ? 'Switch the date above to check bookings for another day.'
               : 'Tap + New Booking to add a booking for this day.'}
@@ -75,22 +75,22 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
                 key={appt.id}
                 type="button"
                 onClick={() => onSelectAppointment(appt)}
-                className={`w-full rounded-xl border border-[#E6E2D8] border-l-4 bg-white p-4 text-left shadow-xs transition-all hover:shadow-md active:scale-[0.99] ${meta.blockBorder}`}
+                className={`w-full rounded-2xl border border-zinc-800 border-l-4 bg-[#111114] p-4 text-left transition-all hover:border-zinc-700 hover:bg-[#16161A] active:scale-[0.99] ${meta.blockBorder}`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-sm font-bold text-[#1F4E46]">
+                    <div className="flex items-center gap-1.5 text-sm font-bold text-emerald-400">
                       <Clock className="h-3.5 w-3.5 shrink-0" />
                       <span className="tabular-nums">{formatTime12h(appt.startTime)}</span>
                     </div>
-                    <p className="mt-1 truncate text-base font-semibold text-zinc-900">
+                    <p className="mt-1 truncate text-base font-semibold text-white">
                       {client?.name ?? 'Unknown Client'}
                       {client?.vip && (
-                        <Sparkles className="ml-1.5 inline h-3.5 w-3.5 text-amber-600" />
+                        <Sparkles className="ml-1.5 inline h-3.5 w-3.5 text-amber-400" />
                       )}
                     </p>
                     {client?.phone && client.phone !== 'No phone' && (
-                      <p className="mt-0.5 flex items-center gap-1 text-xs text-zinc-500">
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-zinc-400">
                         <Phone className="h-3 w-3" />
                         <span className="tabular-nums">{client.phone}</span>
                       </p>
@@ -122,7 +122,7 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
                             onStatusChange(appt.id, meta.nextStatus!);
                           }
                         }}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#1F4E46] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#163A34]"
+                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-500"
                       >
                         <span>{meta.nextActionLabel}</span>
                         <ArrowRight className="h-3 w-3" />
