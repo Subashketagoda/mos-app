@@ -14,5 +14,7 @@ export function createSeedState(): SalonState {
     services: [],
     clients: [],
     appointments: [],
+    requests: [],
+    stock: [],
   };
 }

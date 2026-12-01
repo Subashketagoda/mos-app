@@ -6,10 +6,13 @@ import type {
   Appointment,
   AppointmentStatus,
   Client,
+  RequestStatus,
   SalonSettings,
   SalonState,
   ServiceItem,
   StaffMember,
+  StaffRequest,
+  StockItem,
   UserRole,
   UserRoleEntry,
 } from '../types/salon';
@@ -103,6 +106,31 @@ function mapSettingsRow(r: Record<string, unknown>): SalonSettings {
   };
 }
 
+function mapRequestRow(r: Record<string, unknown>): StaffRequest {
+  return {
+    id: String(r.id),
+    staffName: String(r.staff_name ?? ''),
+    type: r.type === 'advance' ? 'advance' : 'day_off',
+    requestDate: String(r.request_date ?? ''),
+    amount: r.amount !== null && r.amount !== undefined ? Number(r.amount) : undefined,
+    reason: String(r.reason ?? ''),
+    status: (r.status as RequestStatus) ?? 'pending',
+    createdAt: String(r.created_at ?? ''),
+  };
+}
+
+function mapStockRow(r: Record<string, unknown>): StockItem {
+  return {
+    id: String(r.id),
+    name: String(r.name ?? ''),
+    category: String(r.category ?? 'General'),
+    quantity: Number(r.quantity ?? 0),
+    unit: String(r.unit ?? 'pcs'),
+    minLevel: Number(r.min_level ?? 2),
+    updatedAt: String(r.updated_at ?? ''),
+  };
+}
+
 export function useSalonStore(session: Session | null, staffViewerName: string | null = null) {
   const supabase = getSupabaseClient();
   const isCloud = Boolean(supabase && (session || staffViewerName));
@@ -129,13 +157,26 @@ export function useSalonStore(session: Session | null, staffViewerName: string |
     setSyncing(true);
     setSyncError(null);
     try {
-      const [settingsRes, staffRes, servicesRes, clientsRes, apptsRes, rolesRes] = await Promise.all([
+      const [
+        settingsRes,
+        staffRes,
+        servicesRes,
+        clientsRes,
+        apptsRes,
+        rolesRes,
+        requestsRes,
+        stockRes,
+      ] = await Promise.all([
         supabase.from('salon_settings').select('*').eq('id', 'default').maybeSingle(),
         supabase.from('staff').select('*').order('name'),
         supabase.from('services').select('*').order('category'),
         supabase.from('clients').select('*').order('name'),
         supabase.from('appointments').select('*').order('date').order('start_time'),
-        session ? supabase.from('user_roles').select('*').order('email') : Promise.resolve({ data: null, error: null }),
+        session
+          ? supabase.from('user_roles').select('*').order('email')
+          : Promise.resolve({ data: null, error: null }),
+        supabase.from('staff_requests').select('*').order('created_at', { ascending: false }),
+        supabase.from('stock_items').select('*').order('name'),
       ]);
 
       const firstErr =
@@ -208,6 +249,8 @@ export function useSalonStore(session: Session | null, staffViewerName: string |
         services: (servicesRes.data ?? []).map(mapServiceRow),
         clients: (clientsRes.data ?? []).map(mapClientRow),
         appointments: (apptsRes.data ?? []).map(mapAppointmentRow),
+        requests: !requestsRes.error ? (requestsRes.data ?? []).map(mapRequestRow) : [],
+        stock: !stockRes.error ? (stockRes.data ?? []).map(mapStockRow) : [],
       });
     } catch (err) {
       setSyncError(err instanceof Error ? err.message : 'Failed to sync with Supabase');
@@ -239,6 +282,12 @@ export function useSalonStore(session: Session | null, staffViewerName: string |
         fetchCloudState();
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'user_roles' }, () => {
+        fetchCloudState();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_requests' }, () => {
+        fetchCloudState();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'stock_items' }, () => {
         fetchCloudState();
       })
       .subscribe();
@@ -524,6 +573,119 @@ export function useSalonStore(session: Session | null, staffViewerName: string |
     }
   };
 
+  const addRequest = async (
+    input: Omit<StaffRequest, 'id' | 'status' | 'createdAt'>
+  ): Promise<boolean> => {
+    const created: StaffRequest = {
+      ...input,
+      id: makeId('rq'),
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    };
+    setState((prev) => ({
+      ...prev,
+      requests: [created, ...(prev.requests ?? [])],
+    }));
+    if (isCloud && supabase) {
+      const { error } = await supabase.from('staff_requests').insert({
+        id: created.id,
+        staff_name: created.staffName,
+        type: created.type,
+        request_date: created.requestDate,
+        amount: created.amount ?? null,
+        reason: created.reason,
+        status: created.status,
+        created_at: created.createdAt,
+      });
+      if (error) {
+        setSyncError(`Request failed: ${error.message}`);
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const updateRequestStatus = async (id: string, status: RequestStatus) => {
+    setState((prev) => ({
+      ...prev,
+      requests: (prev.requests ?? []).map((r) => (r.id === id ? { ...r, status } : r)),
+    }));
+    if (isCloud && supabase) {
+      const { error } = await supabase.from('staff_requests').update({ status }).eq('id', id);
+      if (error) setSyncError(`Request update failed: ${error.message}`);
+    }
+  };
+
+  const deleteRequest = async (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      requests: (prev.requests ?? []).filter((r) => r.id !== id),
+    }));
+    if (isCloud && supabase) {
+      const { error } = await supabase.from('staff_requests').delete().eq('id', id);
+      if (error) setSyncError(`Request delete failed: ${error.message}`);
+    }
+  };
+
+  const addStockItem = async (
+    input: Omit<StockItem, 'id' | 'updatedAt'>
+  ): Promise<boolean> => {
+    const created: StockItem = {
+      ...input,
+      id: makeId('sk'),
+      updatedAt: new Date().toISOString(),
+    };
+    setState((prev) => ({
+      ...prev,
+      stock: [...(prev.stock ?? []), created],
+    }));
+    if (isCloud && supabase) {
+      const { error } = await supabase.from('stock_items').insert({
+        id: created.id,
+        name: created.name,
+        category: created.category,
+        quantity: created.quantity,
+        unit: created.unit,
+        min_level: created.minLevel,
+        updated_at: created.updatedAt,
+      });
+      if (error) {
+        setSyncError(`Stock save failed: ${error.message}`);
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const updateStockQuantity = async (id: string, quantity: number) => {
+    const safeQty = Math.max(0, Math.round(quantity));
+    const updatedAt = new Date().toISOString();
+    setState((prev) => ({
+      ...prev,
+      stock: (prev.stock ?? []).map((item) =>
+        item.id === id ? { ...item, quantity: safeQty, updatedAt } : item
+      ),
+    }));
+    if (isCloud && supabase) {
+      const { error } = await supabase
+        .from('stock_items')
+        .update({ quantity: safeQty, updated_at: updatedAt })
+        .eq('id', id);
+      if (error) setSyncError(`Stock update failed: ${error.message}`);
+    }
+  };
+
+  const deleteStockItem = async (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      stock: (prev.stock ?? []).filter((item) => item.id !== id),
+    }));
+    if (isCloud && supabase) {
+      const { error } = await supabase.from('stock_items').delete().eq('id', id);
+      if (error) setSyncError(`Stock delete failed: ${error.message}`);
+    }
+  };
+
   const currentRole: UserRole = (() => {
     if (!isCloud) return localRole;
     if (!session) return 'staff';
@@ -563,6 +725,12 @@ export function useSalonStore(session: Session | null, staffViewerName: string |
     addStaff,
     updateStaff,
     deleteStaff,
+    addRequest,
+    updateRequestStatus,
+    deleteRequest,
+    addStockItem,
+    updateStockQuantity,
+    deleteStockItem,
     updateSettings,
     resetDemoData,
     importState,

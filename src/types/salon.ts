@@ -15,6 +15,30 @@ export interface UserRoleEntry {
   role: UserRole;
 }
 
+export type RequestType = 'day_off' | 'advance';
+export type RequestStatus = 'pending' | 'approved' | 'rejected';
+
+export interface StaffRequest {
+  id: string;
+  staffName: string;
+  type: RequestType;
+  requestDate: string; // YYYY-MM-DD
+  amount?: number;
+  reason: string;
+  status: RequestStatus;
+  createdAt: string;
+}
+
+export interface StockItem {
+  id: string;
+  name: string;
+  category: string;
+  quantity: number;
+  unit: string;
+  minLevel: number;
+  updatedAt: string;
+}
+
 export interface StaffMember {
   id: string;
   name: string;
@@ -78,4 +102,6 @@ export interface SalonState {
   services: ServiceItem[];
   clients: Client[];
   appointments: Appointment[];
+  requests: StaffRequest[];
+  stock: StockItem[];
 }

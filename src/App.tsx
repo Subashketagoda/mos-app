@@ -2,10 +2,12 @@ import type { Session } from '@supabase/supabase-js';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Calendar,
+  CalendarOff,
   ChevronLeft,
   ChevronRight,
   Clock,
   LogOut,
+  Package,
   Plus,
   Settings,
   Sparkles,
@@ -15,8 +17,10 @@ import {
 import { AppointmentDetailDrawer } from './components/AppointmentDetailDrawer';
 import { BookingDrawer } from './components/BookingDrawer';
 import { StaffAndSettingsView } from './components/CatalogAndStaffView';
+import { RequestsView } from './components/RequestsView';
 import { ScheduleTimeline } from './components/ScheduleTimeline';
 import { StaffAuthGate } from './components/StaffAuthGate';
+import { StockView } from './components/StockView';
 import { createStaffAuthAccount, getSupabaseClient } from './lib/supabase';
 import { useSalonStore } from './store/useSalonStore';
 import type { Appointment, AppointmentStatus } from './types/salon';
@@ -28,7 +32,7 @@ import {
   minutesToTime,
 } from './utils/time';
 
-type NavTab = 'schedule' | 'staff';
+type NavTab = 'schedule' | 'requests' | 'stock' | 'staff';
 
 const STAFF_VIEWER_KEY = 'mosphere_staff_viewer_name';
 
@@ -78,6 +82,12 @@ export function App() {
     addStaff,
     updateStaff,
     deleteStaff,
+    addRequest,
+    updateRequestStatus,
+    deleteRequest,
+    addStockItem,
+    updateStockQuantity,
+    deleteStockItem,
     updateSettings,
     resetDemoData,
     importState,
@@ -184,13 +194,15 @@ export function App() {
 
   const navItems: { id: NavTab; label: string; icon: typeof Calendar; adminOnly?: boolean }[] = [
     { id: 'schedule', label: 'Schedule', icon: Calendar },
+    { id: 'requests', label: 'Day Off / Advance', icon: CalendarOff },
+    { id: 'stock', label: 'Stock', icon: Package },
     { id: 'staff', label: 'Staff & Settings', icon: Settings, adminOnly: true },
   ];
 
   const visibleNavItems = isAdmin ? navItems : navItems.filter((item) => !item.adminOnly);
 
   useEffect(() => {
-    if (!isAdmin && activeTab !== 'schedule') {
+    if (!isAdmin && activeTab === 'staff') {
       setActiveTab('schedule');
     }
   }, [isAdmin, activeTab]);
@@ -476,6 +488,47 @@ export function App() {
               onStatusChange={handleStatusChange}
             />
           </div>
+        )}
+
+        {activeTab === 'requests' && (
+          <RequestsView
+            requests={state.requests ?? []}
+            isAdmin={isAdmin}
+            staffViewerName={staffViewerName}
+            currencySymbol={state.settings.currencySymbol}
+            onAddRequest={async (input) => {
+              const ok = await addRequest(input);
+              if (ok) showToast('Request submitted');
+              return ok;
+            }}
+            onUpdateStatus={(id, status) => {
+              void updateRequestStatus(id, status);
+              showToast(`Request ${status}`);
+            }}
+            onDeleteRequest={(id) => {
+              void deleteRequest(id);
+              showToast('Request deleted');
+            }}
+          />
+        )}
+
+        {activeTab === 'stock' && (
+          <StockView
+            stock={state.stock ?? []}
+            isAdmin={isAdmin}
+            onAddStock={async (input) => {
+              const ok = await addStockItem(input);
+              if (ok) showToast('Stock item added');
+              return ok;
+            }}
+            onUpdateQuantity={(id, qty) => {
+              void updateStockQuantity(id, qty);
+            }}
+            onDeleteStock={(id) => {
+              void deleteStockItem(id);
+              showToast('Stock item removed');
+            }}
+          />
         )}
 
         {isAdmin && activeTab === 'staff' && (

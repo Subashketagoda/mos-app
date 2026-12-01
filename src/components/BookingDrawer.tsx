@@ -171,8 +171,8 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs sm:items-stretch sm:justify-end">
-      <div className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-2xl border-t border-zinc-800 bg-[#111114] shadow-2xl sm:h-full sm:max-h-none sm:max-w-md sm:rounded-none sm:border-t-0 sm:border-l">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-xs sm:items-stretch sm:justify-end">
+      <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[#111114] shadow-2xl sm:h-full sm:max-w-md sm:border-l sm:border-zinc-800">
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-zinc-800 bg-[#18181B] px-5 py-4">
           <div>
@@ -285,7 +285,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
         </form>
 
         {/* Footer */}
-        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-zinc-800 bg-[#18181B] px-5 py-4">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-zinc-800 bg-[#18181B] px-5 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <button
             type="button"
             onClick={onClose}

@@ -52,8 +52,8 @@ export const AppointmentDetailDrawer: React.FC<AppointmentDetailDrawerProps> = (
     .filter((s): s is ServiceItem => Boolean(s));
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs sm:items-stretch sm:justify-end">
-      <div className="flex max-h-[92vh] w-full flex-col rounded-t-2xl border-t border-zinc-800 bg-[#111114] shadow-2xl sm:max-h-none sm:h-full sm:max-w-md sm:rounded-none sm:border-t-0 sm:border-l">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-xs sm:items-stretch sm:justify-end">
+      <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[#111114] shadow-2xl sm:h-full sm:max-w-md sm:border-l sm:border-zinc-800">
         {/* Header */}
         <div className="flex items-start justify-between border-b border-zinc-800 bg-[#18181B] px-5 py-4">
           <div>

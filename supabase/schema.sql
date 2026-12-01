@@ -73,6 +73,29 @@ create table if not exists public.user_roles (
   created_at timestamptz not null default now()
 );
 
+-- 7. Staff Day Off & Advance Requests
+create table if not exists public.staff_requests (
+  id text primary key,
+  staff_name text not null,
+  type text not null check (type in ('day_off', 'advance')),
+  request_date text not null,
+  amount numeric,
+  reason text not null default '',
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  created_at text not null
+);
+
+-- 8. Salon Stock Inventory
+create table if not exists public.stock_items (
+  id text primary key,
+  name text not null,
+  category text not null default 'General',
+  quantity integer not null default 0,
+  unit text not null default 'pcs',
+  min_level integer not null default 2,
+  updated_at text not null
+);
+
 create index if not exists idx_appointments_date on public.appointments(date);
 create index if not exists idx_appointments_staff_date on public.appointments(staff_id, date);
 
@@ -162,12 +185,52 @@ create policy "Staff full access user_roles"
   using (auth.role() = 'authenticated')
   with check (auth.role() = 'authenticated');
 
--- 8. Enable Realtime sync across all staff phones & PCs (idempotent)
+-- staff_requests (Staff can view & submit; Admin can approve/reject/delete)
+alter table public.staff_requests enable row level security;
+drop policy if exists "Public read staff_requests" on public.staff_requests;
+drop policy if exists "Staff submit staff_requests" on public.staff_requests;
+drop policy if exists "Admin update staff_requests" on public.staff_requests;
+drop policy if exists "Admin delete staff_requests" on public.staff_requests;
+create policy "Public read staff_requests"
+  on public.staff_requests for select
+  using (true);
+create policy "Staff submit staff_requests"
+  on public.staff_requests for insert
+  with check (true);
+create policy "Admin update staff_requests"
+  on public.staff_requests for update
+  using (auth.role() = 'authenticated')
+  with check (auth.role() = 'authenticated');
+create policy "Admin delete staff_requests"
+  on public.staff_requests for delete
+  using (auth.role() = 'authenticated');
+
+-- stock_items (Staff & Admin can view and update quantity; Admin can add/delete)
+alter table public.stock_items enable row level security;
+drop policy if exists "Public read stock_items" on public.stock_items;
+drop policy if exists "Public update stock_items" on public.stock_items;
+drop policy if exists "Admin insert stock_items" on public.stock_items;
+drop policy if exists "Admin delete stock_items" on public.stock_items;
+create policy "Public read stock_items"
+  on public.stock_items for select
+  using (true);
+create policy "Public update stock_items"
+  on public.stock_items for update
+  using (true)
+  with check (true);
+create policy "Admin insert stock_items"
+  on public.stock_items for insert
+  with check (auth.role() = 'authenticated');
+create policy "Admin delete stock_items"
+  on public.stock_items for delete
+  using (auth.role() = 'authenticated');
+
+-- 9. Enable Realtime sync across all staff phones & PCs (idempotent)
 do $$
 declare
   tbl text;
 begin
-  foreach tbl in array array['salon_settings', 'staff', 'services', 'clients', 'appointments', 'user_roles']
+  foreach tbl in array array['salon_settings', 'staff', 'services', 'clients', 'appointments', 'user_roles', 'staff_requests', 'stock_items']
   loop
     begin
       execute format('alter publication supabase_realtime add table public.%I', tbl);
