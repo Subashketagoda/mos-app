@@ -257,11 +257,11 @@ export function App() {
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           {/* Brand + Staff Desk Badge */}
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-black shadow-xs">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-black p-0.5 shadow-xs">
               <img
                 src={`${import.meta.env.BASE_URL}mosphere-logo.png`}
                 alt="Mosphere logo"
-                className="h-9 w-9 object-contain"
+                className="h-full w-full object-contain"
               />
             </div>
             <div>
