@@ -178,7 +178,7 @@ begin
 end $$;
 
 -- 9. Remove initial demo rows if present
-delete from public.appointments where id in ('ap-1','ap-2','ap-3','ap-4','ap-5','ap-6','ap-7');
+delete from public.appointments where id in ('ap-1','ap-2','ap-3','ap-4','ap-5','ap-6','ap-7') or staff_id in ('st-1','st-2','st-3','st-4');
 delete from public.clients where id in ('cl-1','cl-2','cl-3','cl-4','cl-5','cl-6');
 delete from public.staff where id in ('st-1','st-2','st-3','st-4');
 delete from public.services where id in ('sv-1','sv-2','sv-3','sv-4','sv-5','sv-6','sv-7','sv-8');
