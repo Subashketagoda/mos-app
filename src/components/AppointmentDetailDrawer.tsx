@@ -40,7 +40,7 @@ export const AppointmentDetailDrawer: React.FC<AppointmentDetailDrawerProps> = (
   client,
   stylist,
   services,
-  currencySymbol,
+  currencySymbol: _currencySymbol,
   readOnly = false,
   onClose,
   onStatusChange,

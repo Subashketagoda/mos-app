@@ -42,7 +42,7 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
   openTime,
   closeTime,
   slotStepMinutes,
-  currencySymbol,
+  currencySymbol: _currencySymbol,
   staff,
   clients,
   services,

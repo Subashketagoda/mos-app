@@ -46,7 +46,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
   initialStartTime,
   isWalkIn = false,
   closeTime,
-  currencySymbol,
+  currencySymbol: _currencySymbol,
   staff,
   clients,
   services,
