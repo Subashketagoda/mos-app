@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Plus, Search, UserPlus, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import type {
   Appointment,
   AppointmentStatus,
@@ -51,15 +51,11 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
 }) => {
   const activeStaff = useMemo(() => staff.filter((s) => s.active), [staff]);
 
-  const [clientId, setClientId] = useState('');
+  const [selectedClientId, setSelectedClientId] = useState<string>('');
+  const [clientName, setClientName] = useState('');
+  const [clientPhone, setClientPhone] = useState('');
   const [date, setDate] = useState(initialDate);
   const [startTime, setStartTime] = useState(initialStartTime);
-  const [clientQuery, setClientQuery] = useState('');
-
-  // Quick inline client creation
-  const [showNewClientForm, setShowNewClientForm] = useState(false);
-  const [newClientName, setNewClientName] = useState('');
-  const [newClientPhone, setNewClientPhone] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -67,90 +63,77 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
     if (!isOpen) return;
     setFormError(null);
     if (editingAppointment) {
-      setClientId(editingAppointment.clientId);
+      const existing = clients.find((c) => c.id === editingAppointment.clientId);
+      setSelectedClientId(editingAppointment.clientId);
+      setClientName(existing?.name ?? '');
+      setClientPhone(existing?.phone && existing.phone !== 'No phone' ? existing.phone : '');
       setDate(editingAppointment.date);
       setStartTime(editingAppointment.startTime);
-      setShowNewClientForm(false);
     } else {
-      setClientId(clients[0]?.id ?? '');
+      setSelectedClientId('');
+      setClientName('');
+      setClientPhone('');
       setDate(initialDate);
       setStartTime(initialStartTime);
-      setShowNewClientForm(clients.length === 0);
     }
-    setClientQuery('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, editingAppointment, initialDate, initialStartTime]);
 
-  const filteredClients = useMemo(() => {
-    const q = clientQuery.trim().toLowerCase();
-    if (!q) return clients;
-    return clients.filter(
-      (c) => c.name.toLowerCase().includes(q) || c.phone.toLowerCase().includes(q)
-    );
-  }, [clients, clientQuery]);
+  const matchingClients = useMemo(() => {
+    const q = clientName.trim().toLowerCase();
+    if (!q) return clients.slice(0, 5);
+    return clients
+      .filter(
+        (c) =>
+          c.name.toLowerCase().includes(q) ||
+          c.phone.toLowerCase().includes(q)
+      )
+      .slice(0, 5);
+  }, [clients, clientName]);
 
   if (!isOpen) return null;
 
   const resolvedStaffId =
     editingAppointment?.staffId || initialStaffId || activeStaff[0]?.id || staff[0]?.id || '';
 
-  const handleCreateClient = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newClientName.trim()) return;
-    setFormError(null);
-    const created = await onQuickCreateClient({
-      name: newClientName.trim(),
-      phone: newClientPhone.trim() || 'No phone',
-      notes: '',
-    });
-    if (!created) {
-      setFormError('Could not save client. Check your connection or Admin login.');
-      return;
-    }
-    setClientId(created.id);
-    setShowNewClientForm(false);
-    setNewClientName('');
-    setNewClientPhone('');
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
 
-    let resolvedClientId = clientId;
-    if (showNewClientForm) {
-      if (!newClientName.trim()) {
-        setFormError('Please enter the client name.');
-        return;
-      }
-      setSubmitting(true);
-      const created = await onQuickCreateClient({
-        name: newClientName.trim(),
-        phone: newClientPhone.trim() || 'No phone',
-        notes: '',
-      });
-      if (!created) {
-        setSubmitting(false);
-        setFormError('Could not save client. Check your connection or Admin login.');
-        return;
-      }
-      resolvedClientId = created.id;
-      setClientId(created.id);
-      setShowNewClientForm(false);
-      setNewClientName('');
-      setNewClientPhone('');
-    }
-
-    if (!resolvedClientId) {
-      setFormError('Please select or enter a client.');
-      setSubmitting(false);
+    const trimmedName = clientName.trim();
+    if (!trimmedName) {
+      setFormError('Please enter the client name.');
       return;
     }
 
     if (!resolvedStaffId) {
       setFormError('Please add at least one active staff member in Staff & Settings.');
-      setSubmitting(false);
       return;
+    }
+
+    setSubmitting(true);
+
+    // Use explicitly picked client, or exact-name match, or create a new client
+    let resolvedClientId = selectedClientId;
+    if (!resolvedClientId) {
+      const exactMatch = clients.find(
+        (c) => c.name.trim().toLowerCase() === trimmedName.toLowerCase()
+      );
+      if (exactMatch) {
+        resolvedClientId = exactMatch.id;
+      } else {
+        const created = await onQuickCreateClient({
+          name: trimmedName,
+          phone: clientPhone.trim() || 'No phone',
+          notes: '',
+        });
+        if (!created) {
+          setSubmitting(false);
+          setFormError('Could not save client. Make sure you are signed in as Admin.');
+          return;
+        }
+        resolvedClientId = created.id;
+      }
     }
 
     const defaultStatus: AppointmentStatus = editingAppointment
@@ -165,7 +148,6 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
         ? 'walk_in'
         : 'phone';
 
-    setSubmitting(true);
     const ok = await onSave(
       {
         clientId: resolvedClientId,
@@ -216,75 +198,57 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-          {/* Client Selection */}
-          <div>
-            <div className="mb-2 flex items-center justify-between">
-              <label className="text-xs font-semibold uppercase tracking-wide text-zinc-600">
-                Client
+          {/* Client Name & Optional Phone */}
+          <div className="space-y-3">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-zinc-600">
+                Client Name *
               </label>
-              <button
-                type="button"
-                onClick={() => setShowNewClientForm((v) => !v)}
-                className="flex items-center gap-1 text-xs font-semibold text-[#1F4E46] hover:underline"
-              >
-                <UserPlus className="h-3.5 w-3.5" />
-                {showNewClientForm ? 'Select existing client' : 'New client'}
-              </button>
+              <input
+                type="text"
+                required
+                autoFocus
+                placeholder="Type client name (e.g. Nimali)"
+                value={clientName}
+                onChange={(e) => {
+                  setClientName(e.target.value);
+                  setSelectedClientId('');
+                }}
+                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm font-medium text-zinc-900 focus:border-[#1F4E46] focus:outline-none"
+              />
             </div>
 
-            {showNewClientForm ? (
-              <div className="space-y-2.5 rounded-xl border border-[#D8D3C8] bg-[#FAF9F6] p-3.5">
-                <input
-                  type="text"
-                  autoFocus
-                  placeholder="Client name *"
-                  value={newClientName}
-                  onChange={(e) => setNewClientName(e.target.value)}
-                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm focus:border-[#1F4E46] focus:outline-none"
-                />
-                <input
-                  type="text"
-                  placeholder="Phone number (optional)"
-                  value={newClientPhone}
-                  onChange={(e) => setNewClientPhone(e.target.value)}
-                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm focus:border-[#1F4E46] focus:outline-none"
-                />
-                <div className="flex justify-end">
+            {matchingClients.length > 0 && !selectedClientId && (
+              <div className="flex flex-wrap gap-1.5">
+                {matchingClients.map((c) => (
                   <button
+                    key={c.id}
                     type="button"
-                    onClick={handleCreateClient}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#1F4E46] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#163A34]"
+                    onClick={() => {
+                      setSelectedClientId(c.id);
+                      setClientName(c.name);
+                      setClientPhone(c.phone !== 'No phone' ? c.phone : '');
+                    }}
+                    className="rounded-lg border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 py-1 text-xs font-medium text-zinc-700 hover:border-[#1F4E46] hover:bg-[#ECFDF5] hover:text-[#1F4E46]"
                   >
-                    <Plus className="h-3.5 w-3.5" />
-                    Save Client
+                    {c.name}
                   </button>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <div className="relative">
-                  <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-zinc-400" />
-                  <input
-                    type="text"
-                    placeholder="Search client by name or phone..."
-                    value={clientQuery}
-                    onChange={(e) => setClientQuery(e.target.value)}
-                    className="w-full rounded-lg border border-zinc-300 bg-white py-2 pr-3 pl-9 text-sm focus:border-[#1F4E46] focus:outline-none"
-                  />
-                </div>
-                <select
-                  value={clientId}
-                  onChange={(e) => setClientId(e.target.value)}
-                  className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm font-medium text-zinc-900 focus:border-[#1F4E46] focus:outline-none"
-                >
-                  {filteredClients.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} {c.phone ? `— ${c.phone}` : ''}
-                    </option>
-                  ))}
-                </select>
+                ))}
               </div>
             )}
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-zinc-600">
+                Phone Number (optional)
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. 077 123 4567"
+                value={clientPhone}
+                onChange={(e) => setClientPhone(e.target.value)}
+                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm focus:border-[#1F4E46] focus:outline-none"
+              />
+            </div>
           </div>
 
           {/* Date & Time */}
