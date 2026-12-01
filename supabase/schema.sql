@@ -76,7 +76,9 @@ create table if not exists public.user_roles (
 create index if not exists idx_appointments_date on public.appointments(date);
 create index if not exists idx_appointments_staff_date on public.appointments(staff_id, date);
 
--- 7. Row Level Security: ONLY authenticated Mosphere users can read/write
+-- 7. Row Level Security:
+--    * Staff (name-only viewer) can READ bookings/staff/services/clients/settings.
+--    * ONLY authenticated Admin can INSERT / UPDATE / DELETE.
 alter table public.salon_settings enable row level security;
 alter table public.staff enable row level security;
 alter table public.services enable row level security;
@@ -84,36 +86,67 @@ alter table public.clients enable row level security;
 alter table public.appointments enable row level security;
 alter table public.user_roles enable row level security;
 
+-- salon_settings
 drop policy if exists "Staff full access salon_settings" on public.salon_settings;
-create policy "Staff full access salon_settings"
+drop policy if exists "Public read salon_settings" on public.salon_settings;
+drop policy if exists "Admin write salon_settings" on public.salon_settings;
+create policy "Public read salon_settings"
+  on public.salon_settings for select
+  using (true);
+create policy "Admin write salon_settings"
   on public.salon_settings for all
   using (auth.role() = 'authenticated')
   with check (auth.role() = 'authenticated');
 
+-- staff
 drop policy if exists "Staff full access staff" on public.staff;
-create policy "Staff full access staff"
+drop policy if exists "Public read staff" on public.staff;
+drop policy if exists "Admin write staff" on public.staff;
+create policy "Public read staff"
+  on public.staff for select
+  using (true);
+create policy "Admin write staff"
   on public.staff for all
   using (auth.role() = 'authenticated')
   with check (auth.role() = 'authenticated');
 
+-- services
 drop policy if exists "Staff full access services" on public.services;
-create policy "Staff full access services"
+drop policy if exists "Public read services" on public.services;
+drop policy if exists "Admin write services" on public.services;
+create policy "Public read services"
+  on public.services for select
+  using (true);
+create policy "Admin write services"
   on public.services for all
   using (auth.role() = 'authenticated')
   with check (auth.role() = 'authenticated');
 
+-- clients
 drop policy if exists "Staff full access clients" on public.clients;
-create policy "Staff full access clients"
+drop policy if exists "Public read clients" on public.clients;
+drop policy if exists "Admin write clients" on public.clients;
+create policy "Public read clients"
+  on public.clients for select
+  using (true);
+create policy "Admin write clients"
   on public.clients for all
   using (auth.role() = 'authenticated')
   with check (auth.role() = 'authenticated');
 
+-- appointments
 drop policy if exists "Staff full access appointments" on public.appointments;
-create policy "Staff full access appointments"
+drop policy if exists "Public read appointments" on public.appointments;
+drop policy if exists "Admin write appointments" on public.appointments;
+create policy "Public read appointments"
+  on public.appointments for select
+  using (true);
+create policy "Admin write appointments"
   on public.appointments for all
   using (auth.role() = 'authenticated')
   with check (auth.role() = 'authenticated');
 
+-- user_roles (authenticated only)
 drop policy if exists "Staff full access user_roles" on public.user_roles;
 create policy "Staff full access user_roles"
   on public.user_roles for all

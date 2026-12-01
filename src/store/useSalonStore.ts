@@ -103,9 +103,9 @@ function mapSettingsRow(r: Record<string, unknown>): SalonSettings {
   };
 }
 
-export function useSalonStore(session: Session | null) {
+export function useSalonStore(session: Session | null, staffViewerName: string | null = null) {
   const supabase = getSupabaseClient();
-  const isCloud = Boolean(supabase && session);
+  const isCloud = Boolean(supabase && (session || staffViewerName));
 
   const [state, setState] = useState<SalonState>(loadLocalState);
   const [userRoles, setUserRoles] = useState<UserRoleEntry[]>([]);
@@ -125,7 +125,7 @@ export function useSalonStore(session: Session | null) {
   }, [state, isCloud]);
 
   const fetchCloudState = useCallback(async () => {
-    if (!supabase || !session) return;
+    if (!supabase || (!session && !staffViewerName)) return;
     setSyncing(true);
     setSyncError(null);
     try {
@@ -135,7 +135,7 @@ export function useSalonStore(session: Session | null) {
         supabase.from('services').select('*').order('category'),
         supabase.from('clients').select('*').order('name'),
         supabase.from('appointments').select('*').order('date').order('start_time'),
-        supabase.from('user_roles').select('*').order('email'),
+        session ? supabase.from('user_roles').select('*').order('email') : Promise.resolve({ data: null, error: null }),
       ]);
 
       const firstErr =
@@ -146,8 +146,8 @@ export function useSalonStore(session: Session | null) {
         apptsRes.error;
       if (firstErr) throw firstErr;
 
-      // Handle user_roles table (graceful fallback if user hasn't re-run schema.sql yet)
-      if (!rolesRes.error) {
+      // Handle user_roles table (only when authenticated)
+      if (session && !rolesRes.error) {
         const mappedRoles: UserRoleEntry[] = (rolesRes.data ?? []).map((r) => ({
           email: String(r.email).toLowerCase(),
           role: r.role === 'admin' ? 'admin' : 'staff',
@@ -163,11 +163,11 @@ export function useSalonStore(session: Session | null) {
         }
         setRolesReady(true);
       } else {
-        setRolesReady(false);
+        setRolesReady(Boolean(staffViewerName));
       }
 
-      // Auto-seed brand-new empty cloud database with Mosphere defaults
-      if ((staffRes.data?.length ?? 0) === 0 && (servicesRes.data?.length ?? 0) === 0) {
+      // Auto-seed brand-new empty cloud database with Mosphere defaults (Admin only)
+      if (session && (staffRes.data?.length ?? 0) === 0 && (servicesRes.data?.length ?? 0) === 0) {
         const seed = createSeedState();
         await supabase.from('salon_settings').upsert({
           id: 'default',
@@ -246,11 +246,11 @@ export function useSalonStore(session: Session | null) {
     } finally {
       setSyncing(false);
     }
-  }, [supabase, session]);
+  }, [supabase, session, staffViewerName]);
 
-  // Initial load + Realtime subscription when authenticated in Supabase
+  // Initial load + Realtime subscription when in Cloud mode (Admin or Staff Viewer)
   useEffect(() => {
-    if (!supabase || !session) return;
+    if (!supabase || (!session && !staffViewerName)) return;
     fetchCloudState();
 
     const channel = supabase
@@ -278,7 +278,7 @@ export function useSalonStore(session: Session | null) {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [supabase, session, fetchCloudState]);
+  }, [supabase, session, staffViewerName, fetchCloudState]);
 
   const addAppointment = (
     input: Omit<Appointment, 'id' | 'createdAt' | 'updatedAt'>
@@ -537,7 +537,8 @@ export function useSalonStore(session: Session | null) {
   };
 
   const currentRole: UserRole = (() => {
-    if (!isCloud || !session) return localRole;
+    if (!isCloud) return localRole;
+    if (!session) return 'staff';
     if (
       session.user.app_metadata?.role === 'admin' ||
       session.user.user_metadata?.role === 'admin'

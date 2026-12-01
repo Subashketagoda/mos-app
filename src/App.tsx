@@ -31,9 +31,18 @@ import {
 
 type NavTab = 'schedule' | 'staff';
 
+const STAFF_VIEWER_KEY = 'mosphere_staff_viewer_name';
+
 export function App() {
   const supabase = getSupabaseClient();
   const [session, setSession] = useState<Session | null>(null);
+  const [staffViewerName, setStaffViewerName] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(STAFF_VIEWER_KEY);
+    } catch {
+      return null;
+    }
+  });
   const [authChecked, setAuthChecked] = useState<boolean>(() => !supabase);
 
   useEffect(() => {
@@ -71,7 +80,7 @@ export function App() {
     updateSettings,
     resetDemoData,
     importState,
-  } = useSalonStore(session);
+  } = useSalonStore(session, staffViewerName);
 
   const isAdmin = currentRole === 'admin';
 
@@ -182,6 +191,27 @@ export function App() {
     }
   }, [isAdmin, activeTab]);
 
+  const handleStaffEnter = (name: string) => {
+    try {
+      localStorage.setItem(STAFF_VIEWER_KEY, name);
+    } catch {
+      // Ignore storage errors
+    }
+    setStaffViewerName(name);
+  };
+
+  const handleSignOut = () => {
+    try {
+      localStorage.removeItem(STAFF_VIEWER_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    setStaffViewerName(null);
+    if (supabase && session) {
+      void supabase.auth.signOut();
+    }
+  };
+
   if (supabase && !authChecked) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F7F6F2] text-sm text-zinc-600">
@@ -190,8 +220,8 @@ export function App() {
     );
   }
 
-  if (supabase && !session) {
-    return <StaffAuthGate onSuccess={() => {}} />;
+  if (supabase && !session && !staffViewerName) {
+    return <StaffAuthGate onSuccess={() => {}} onStaffEnter={handleStaffEnter} />;
   }
 
   return (
@@ -291,7 +321,9 @@ export function App() {
                   : 'bg-amber-50 text-amber-800 border border-amber-200'
               }`}
             >
-              {isAdmin ? 'Admin' : 'Staff · View Only'}
+              {isAdmin
+                ? 'Admin'
+                : `${staffViewerName ? staffViewerName : 'Staff'} · View Only`}
             </span>
             {isAdmin && (
               <>
@@ -313,11 +345,11 @@ export function App() {
                 </button>
               </>
             )}
-            {isCloud && supabase && (
+            {isCloud && (
               <button
                 type="button"
-                onClick={() => void supabase.auth.signOut()}
-                title="Sign out"
+                onClick={handleSignOut}
+                title="Sign out / Switch user"
                 className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-2 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
               >
                 <LogOut className="h-3.5 w-3.5" />
