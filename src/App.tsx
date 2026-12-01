@@ -63,6 +63,7 @@ export function App() {
     state,
     isCloud,
     syncing,
+    syncError,
     currentRole,
     userRoles,
     rolesReady,
@@ -160,7 +161,7 @@ export function App() {
     setBookingDrawerOpen(true);
   };
 
-  const handleSaveBooking = (
+  const handleSaveBooking = async (
     payload: Omit<Appointment, 'id' | 'createdAt' | 'updatedAt'>,
     editingId?: string
   ) => {
@@ -168,8 +169,10 @@ export function App() {
       updateAppointment(editingId, payload);
       showToast('Booking updated');
     } else {
-      addAppointment(payload);
-      showToast(payload.source === 'walk_in' ? 'Walk-in checked in' : 'Booking confirmed');
+      const saved = await addAppointment(payload);
+      if (saved) {
+        showToast(payload.source === 'walk_in' ? 'Walk-in checked in' : 'Booking confirmed');
+      }
     }
   };
 
@@ -402,6 +405,11 @@ export function App() {
 
       {/* Main Workspace */}
       <main className="mx-auto max-w-[1600px] px-4 py-4 pb-24 sm:px-6 md:py-5 md:pb-8">
+        {syncError && (
+          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800">
+            <strong>Sync Error:</strong> {syncError}
+          </div>
+        )}
         {isCloud && !rolesReady && (
           <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-950">
             <strong>Action needed in Supabase:</strong> Run the updated{' '}

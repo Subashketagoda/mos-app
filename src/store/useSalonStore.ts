@@ -280,9 +280,9 @@ export function useSalonStore(session: Session | null, staffViewerName: string |
     };
   }, [supabase, session, staffViewerName, fetchCloudState]);
 
-  const addAppointment = (
+  const addAppointment = async (
     input: Omit<Appointment, 'id' | 'createdAt' | 'updatedAt'>
-  ): Appointment => {
+  ): Promise<Appointment | null> => {
     const nowIso = new Date().toISOString();
     const created: Appointment = {
       ...input,
@@ -296,7 +296,7 @@ export function useSalonStore(session: Session | null, staffViewerName: string |
     }));
 
     if (isCloud && supabase) {
-      void supabase.from('appointments').insert({
+      const { error } = await supabase.from('appointments').insert({
         id: created.id,
         client_id: created.clientId,
         staff_id: created.staffId,
@@ -311,6 +311,11 @@ export function useSalonStore(session: Session | null, staffViewerName: string |
         created_at: created.createdAt,
         updated_at: created.updatedAt,
       });
+      if (error) {
+        setSyncError(`Booking save failed: ${error.message}`);
+        return null;
+      }
+      setSyncError(null);
     }
     return created;
   };
@@ -354,7 +359,7 @@ export function useSalonStore(session: Session | null, staffViewerName: string |
     }
   };
 
-  const addClient = (input: Omit<Client, 'id' | 'createdAt'>): Client => {
+  const addClient = async (input: Omit<Client, 'id' | 'createdAt'>): Promise<Client> => {
     const created: Client = {
       ...input,
       id: makeId('cl'),
@@ -366,7 +371,7 @@ export function useSalonStore(session: Session | null, staffViewerName: string |
     }));
 
     if (isCloud && supabase) {
-      void supabase.from('clients').insert({
+      const { error } = await supabase.from('clients').insert({
         id: created.id,
         name: created.name,
         phone: created.phone,
@@ -376,6 +381,9 @@ export function useSalonStore(session: Session | null, staffViewerName: string |
         vip: created.vip,
         created_at: created.createdAt,
       });
+      if (error) {
+        setSyncError(`Client save failed: ${error.message}`);
+      }
     }
     return created;
   };

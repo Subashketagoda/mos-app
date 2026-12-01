@@ -34,8 +34,8 @@ interface BookingDrawerProps {
   onSave: (
     payload: Omit<Appointment, 'id' | 'createdAt' | 'updatedAt'>,
     editingId?: string
-  ) => void;
-  onQuickCreateClient: (input: { name: string; phone: string; notes: string }) => Client;
+  ) => Promise<void> | void;
+  onQuickCreateClient: (input: { name: string; phone: string; notes: string }) => Promise<Client> | Client;
 }
 
 export const BookingDrawer: React.FC<BookingDrawerProps> = ({
@@ -64,6 +64,8 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
   const [newClientName, setNewClientName] = useState('');
   const [newClientPhone, setNewClientPhone] = useState('');
   const [newClientNotes, setNewClientNotes] = useState('');
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const [staffId, setStaffId] = useState(initialStaffId);
   const [date, setDate] = useState(initialDate);
@@ -176,10 +178,10 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
     });
   };
 
-  const handleCreateClient = (e: React.FormEvent) => {
+  const handleCreateClient = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newClientName.trim()) return;
-    const created = onQuickCreateClient({
+    const created = await onQuickCreateClient({
       name: newClientName.trim(),
       phone: newClientPhone.trim() || 'No phone',
       notes: newClientNotes.trim(),
@@ -189,14 +191,48 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
     setNewClientName('');
     setNewClientPhone('');
     setNewClientNotes('');
+    setFormError(null);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!clientId || !staffId) return;
-    onSave(
+    setFormError(null);
+
+    let resolvedClientId = clientId;
+    if (showNewClientForm) {
+      if (!newClientName.trim()) {
+        setFormError('Please enter the new client name.');
+        return;
+      }
+      setSubmitting(true);
+      const created = await onQuickCreateClient({
+        name: newClientName.trim(),
+        phone: newClientPhone.trim() || 'No phone',
+        notes: newClientNotes.trim(),
+      });
+      resolvedClientId = created.id;
+      setClientId(created.id);
+      setShowNewClientForm(false);
+      setNewClientName('');
+      setNewClientPhone('');
+      setNewClientNotes('');
+    }
+
+    if (!resolvedClientId) {
+      setFormError('Please select or create a client.');
+      setSubmitting(false);
+      return;
+    }
+    if (!staffId) {
+      setFormError('Please select a stylist.');
+      setSubmitting(false);
+      return;
+    }
+
+    setSubmitting(true);
+    await onSave(
       {
-        clientId,
+        clientId: resolvedClientId,
         staffId,
         serviceIds: selectedServiceIds,
         date,
@@ -209,6 +245,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
       },
       editingAppointment?.id
     );
+    setSubmitting(false);
     onClose();
   };
 
@@ -497,6 +534,12 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
               className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-[#1F4E46] focus:outline-none"
             />
           </div>
+
+          {formError && (
+            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+              {formError}
+            </div>
+          )}
         </form>
 
         {/* Footer */}
@@ -510,10 +553,15 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
           </button>
           <button
             type="button"
+            disabled={submitting}
             onClick={handleSubmit}
-            className="rounded-lg bg-[#1F4E46] px-5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-[#163A34]"
+            className="rounded-lg bg-[#1F4E46] px-5 py-2 text-sm font-semibold text-white shadow-xs hover:bg-[#163A34] disabled:opacity-60"
           >
-            {editingAppointment ? 'Save Changes' : 'Confirm Booking'}
+            {submitting
+              ? 'Saving...'
+              : editingAppointment
+                ? 'Save Changes'
+                : 'Confirm Booking'}
           </button>
         </div>
       </div>
