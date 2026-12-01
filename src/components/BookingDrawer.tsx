@@ -172,9 +172,9 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-xs sm:items-stretch sm:justify-end">
-      <div className="flex max-h-[92vh] w-full flex-col rounded-t-2xl border-t border-zinc-800 bg-[#111114] shadow-2xl sm:max-h-none sm:h-full sm:max-w-md sm:rounded-none sm:border-t-0 sm:border-l">
+      <div className="flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-2xl border-t border-zinc-800 bg-[#111114] shadow-2xl sm:h-full sm:max-h-none sm:max-w-md sm:rounded-none sm:border-t-0 sm:border-l">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-zinc-800 bg-[#18181B] px-5 py-4">
+        <div className="flex shrink-0 items-center justify-between border-b border-zinc-800 bg-[#18181B] px-5 py-4">
           <div>
             <h2 className="text-base font-semibold text-white">
               {editingAppointment
@@ -206,14 +206,13 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
               <input
                 type="text"
                 required
-                autoFocus
                 placeholder="Type client name (e.g. Nimali)"
                 value={clientName}
                 onChange={(e) => {
                   setClientName(e.target.value);
                   setSelectedClientId('');
                 }}
-                className="w-full rounded-xl border border-zinc-700 bg-[#18181B] px-3.5 py-2.5 text-sm font-medium text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
+                className="w-full min-w-0 rounded-xl border border-zinc-700 bg-[#18181B] px-3.5 py-2.5 text-sm font-medium text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
               />
             </div>
 
@@ -252,7 +251,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
 
           {/* Date & Time */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
+            <div className="min-w-0">
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-zinc-400">
                 Date
               </label>
@@ -261,10 +260,10 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                 required
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="tabular-nums w-full rounded-xl border border-zinc-700 bg-[#18181B] px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                className="tabular-nums block w-full min-w-0 rounded-xl border border-zinc-700 bg-[#18181B] px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-zinc-400">
                 Time
               </label>
@@ -273,7 +272,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                 required
                 value={startTime}
                 onChange={(e) => setStartTime(e.target.value)}
-                className="tabular-nums w-full rounded-xl border border-zinc-700 bg-[#18181B] px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                className="tabular-nums block w-full min-w-0 rounded-xl border border-zinc-700 bg-[#18181B] px-3.5 py-2.5 text-sm text-white focus:border-emerald-500 focus:outline-none"
               />
             </div>
           </div>
@@ -286,7 +285,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
         </form>
 
         {/* Footer */}
-        <div className="flex items-center justify-between border-t border-zinc-800 bg-[#18181B] px-5 py-4">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-zinc-800 bg-[#18181B] px-5 py-4">
           <button
             type="button"
             onClick={onClose}

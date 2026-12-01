@@ -589,7 +589,7 @@ export function App() {
           <button
             type="button"
             onClick={() => openNewBooking({ walkIn: false })}
-            className="flex flex-1.5 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-xs font-semibold text-white shadow-xs"
+            className="flex flex-[1.5] items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-xs font-semibold text-white shadow-xs"
           >
             <Plus className="h-4 w-4" />
             New Booking
