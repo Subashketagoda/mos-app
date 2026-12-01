@@ -313,6 +313,10 @@ export function useSalonStore(session: Session | null, staffViewerName: string |
       });
       if (error) {
         setSyncError(`Booking save failed: ${error.message}`);
+        setState((prev) => ({
+          ...prev,
+          appointments: prev.appointments.filter((a) => a.id !== created.id),
+        }));
         return null;
       }
       setSyncError(null);
@@ -320,7 +324,7 @@ export function useSalonStore(session: Session | null, staffViewerName: string |
     return created;
   };
 
-  const updateAppointment = (id: string, patch: Partial<Appointment>) => {
+  const updateAppointment = async (id: string, patch: Partial<Appointment>) => {
     const nowIso = new Date().toISOString();
     setState((prev) => ({
       ...prev,
@@ -341,25 +345,27 @@ export function useSalonStore(session: Session | null, staffViewerName: string |
       if (patch.status !== undefined) dbPatch.status = patch.status;
       if (patch.source !== undefined) dbPatch.source = patch.source;
       if (patch.notes !== undefined) dbPatch.notes = patch.notes;
-      void supabase.from('appointments').update(dbPatch).eq('id', id);
+      const { error } = await supabase.from('appointments').update(dbPatch).eq('id', id);
+      if (error) setSyncError(`Booking update failed: ${error.message}`);
     }
   };
 
   const setAppointmentStatus = (id: string, status: AppointmentStatus) => {
-    updateAppointment(id, { status });
+    void updateAppointment(id, { status });
   };
 
-  const deleteAppointment = (id: string) => {
+  const deleteAppointment = async (id: string) => {
     setState((prev) => ({
       ...prev,
       appointments: prev.appointments.filter((appt) => appt.id !== id),
     }));
     if (isCloud && supabase) {
-      void supabase.from('appointments').delete().eq('id', id);
+      const { error } = await supabase.from('appointments').delete().eq('id', id);
+      if (error) setSyncError(`Booking delete failed: ${error.message}`);
     }
   };
 
-  const addClient = async (input: Omit<Client, 'id' | 'createdAt'>): Promise<Client> => {
+  const addClient = async (input: Omit<Client, 'id' | 'createdAt'>): Promise<Client | null> => {
     const created: Client = {
       ...input,
       id: makeId('cl'),
@@ -383,7 +389,13 @@ export function useSalonStore(session: Session | null, staffViewerName: string |
       });
       if (error) {
         setSyncError(`Client save failed: ${error.message}`);
+        setState((prev) => ({
+          ...prev,
+          clients: prev.clients.filter((c) => c.id !== created.id),
+        }));
+        return null;
       }
+      setSyncError(null);
     }
     return created;
   };
@@ -564,6 +576,7 @@ export function useSalonStore(session: Session | null, staffViewerName: string |
     isCloud,
     syncing,
     syncError,
+    clearSyncError: () => setSyncError(null),
     currentRole,
     userRoles,
     rolesReady,

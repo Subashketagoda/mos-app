@@ -28,12 +28,12 @@ interface BookingDrawerProps {
   onSave: (
     payload: Omit<Appointment, 'id' | 'createdAt' | 'updatedAt'>,
     editingId?: string
-  ) => Promise<void> | void;
+  ) => Promise<boolean> | boolean;
   onQuickCreateClient: (input: {
     name: string;
     phone: string;
     notes: string;
-  }) => Promise<Client> | Client;
+  }) => Promise<Client | null> | Client | null;
 }
 
 export const BookingDrawer: React.FC<BookingDrawerProps> = ({
@@ -78,7 +78,8 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
       setShowNewClientForm(clients.length === 0);
     }
     setClientQuery('');
-  }, [isOpen, editingAppointment, initialDate, initialStartTime, clients]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, editingAppointment, initialDate, initialStartTime]);
 
   const filteredClients = useMemo(() => {
     const q = clientQuery.trim().toLowerCase();
@@ -96,16 +97,20 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
   const handleCreateClient = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newClientName.trim()) return;
+    setFormError(null);
     const created = await onQuickCreateClient({
       name: newClientName.trim(),
       phone: newClientPhone.trim() || 'No phone',
       notes: '',
     });
+    if (!created) {
+      setFormError('Could not save client. Check your connection or Admin login.');
+      return;
+    }
     setClientId(created.id);
     setShowNewClientForm(false);
     setNewClientName('');
     setNewClientPhone('');
-    setFormError(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -124,6 +129,11 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
         phone: newClientPhone.trim() || 'No phone',
         notes: '',
       });
+      if (!created) {
+        setSubmitting(false);
+        setFormError('Could not save client. Check your connection or Admin login.');
+        return;
+      }
       resolvedClientId = created.id;
       setClientId(created.id);
       setShowNewClientForm(false);
@@ -156,7 +166,7 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
         : 'phone';
 
     setSubmitting(true);
-    await onSave(
+    const ok = await onSave(
       {
         clientId: resolvedClientId,
         staffId: resolvedStaffId,
@@ -172,7 +182,11 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
       editingAppointment?.id
     );
     setSubmitting(false);
-    onClose();
+    if (ok) {
+      onClose();
+    } else {
+      setFormError('Booking could not be saved. Make sure you are signed in as Admin.');
+    }
   };
 
   return (

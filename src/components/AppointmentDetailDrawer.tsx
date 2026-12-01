@@ -143,32 +143,24 @@ export const AppointmentDetailDrawer: React.FC<AppointmentDetailDrawerProps> = (
             </div>
           </div>
 
-          {/* Services & Total */}
-          <div>
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
-              Booked Services
-            </h3>
-            <div className="divide-y divide-[#EFECE6] rounded-xl border border-[#E6E2D8] bg-white">
-              {bookedServices.length > 0 ? (
-                bookedServices.map((svc) => (
+          {/* Services & Duration */}
+          {bookedServices.length > 0 && (
+            <div>
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                Booked Services
+              </h3>
+              <div className="divide-y divide-[#EFECE6] rounded-xl border border-[#E6E2D8] bg-white">
+                {bookedServices.map((svc) => (
                   <div key={svc.id} className="flex items-center justify-between px-4 py-2.5 text-sm">
                     <p className="font-medium text-zinc-900">{svc.name}</p>
                     <span className="tabular-nums text-xs font-medium text-zinc-500">
                       {formatDuration(svc.durationMinutes)}
                     </span>
                   </div>
-                ))
-              ) : (
-                <div className="px-4 py-3 text-sm text-zinc-500">Custom booking</div>
-              )}
-              <div className="flex items-center justify-between bg-[#FAF9F6] px-4 py-2.5 text-xs font-semibold text-zinc-700">
-                <span>Total Duration</span>
-                <span className="tabular-nums">
-                  {formatDuration(appointment.durationMinutes)}
-                </span>
+                ))}
               </div>
             </div>
-          </div>
+          )}
 
           {/* Client Formula / Allergy Notes */}
           {client?.notes && (

@@ -64,6 +64,7 @@ export function App() {
     isCloud,
     syncing,
     syncError,
+    clearSyncError,
     currentRole,
     userRoles,
     rolesReady,
@@ -164,16 +165,20 @@ export function App() {
   const handleSaveBooking = async (
     payload: Omit<Appointment, 'id' | 'createdAt' | 'updatedAt'>,
     editingId?: string
-  ) => {
+  ): Promise<boolean> => {
     if (editingId) {
-      updateAppointment(editingId, payload);
+      await updateAppointment(editingId, payload);
+      setSelectedDate(payload.date);
       showToast('Booking updated');
-    } else {
-      const saved = await addAppointment(payload);
-      if (saved) {
-        showToast(payload.source === 'walk_in' ? 'Walk-in checked in' : 'Booking confirmed');
-      }
+      return true;
     }
+    const saved = await addAppointment(payload);
+    if (saved) {
+      setSelectedDate(payload.date);
+      showToast(payload.source === 'walk_in' ? 'Walk-in checked in' : 'Booking confirmed');
+      return true;
+    }
+    return false;
   };
 
   const handleStatusChange = (id: string, status: AppointmentStatus) => {
@@ -406,8 +411,17 @@ export function App() {
       {/* Main Workspace */}
       <main className="mx-auto max-w-[1600px] px-4 py-4 pb-24 sm:px-6 md:py-5 md:pb-8">
         {syncError && (
-          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800">
-            <strong>Sync Error:</strong> {syncError}
+          <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800">
+            <span>
+              <strong>Sync Error:</strong> {syncError}
+            </span>
+            <button
+              type="button"
+              onClick={clearSyncError}
+              className="rounded px-2 py-0.5 text-red-700 hover:bg-red-100"
+            >
+              Dismiss
+            </button>
           </div>
         )}
         {isCloud && !rolesReady && (

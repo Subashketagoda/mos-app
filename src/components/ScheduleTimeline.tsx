@@ -69,16 +69,6 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
   }, []);
 
   const isToday = date === getTodayISO();
-  const startMin = timeToMinutes(openTime);
-  const endMin = timeToMinutes(closeTime);
-  const totalSlots = Math.floor((endMin - startMin) / slotStepMinutes);
-  const totalHeight = totalSlots * ROW_HEIGHT;
-
-  const visibleStaff = useMemo(() => {
-    const active = staff.filter((s) => s.active);
-    if (selectedStaffFilter === 'all') return active;
-    return active.filter((s) => s.id === selectedStaffFilter);
-  }, [staff, selectedStaffFilter]);
 
   const clientMap = useMemo(
     () => new Map(clients.map((c) => [c.id, c])),
@@ -89,6 +79,12 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
     [services]
   );
   const staffMap = useMemo(() => new Map(staff.map((s) => [s.id, s])), [staff]);
+
+  const visibleStaff = useMemo(() => {
+    const active = staff.filter((s) => s.active);
+    if (selectedStaffFilter === 'all') return active;
+    return active.filter((s) => s.id === selectedStaffFilter);
+  }, [staff, selectedStaffFilter]);
 
   const dayAppointments = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -112,6 +108,22 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
       );
     });
   }, [appointments, date, showCancelled, searchQuery, clientMap, staffMap, serviceMap]);
+
+  // Auto-expand timeline bounds if any booking falls outside salon open/close hours
+  const { startMin, endMin } = useMemo(() => {
+    let minM = timeToMinutes(openTime);
+    let maxM = timeToMinutes(closeTime);
+    for (const a of dayAppointments) {
+      const s = timeToMinutes(a.startTime);
+      const e = s + a.durationMinutes;
+      if (s < minM) minM = Math.floor(s / 60) * 60;
+      if (e > maxM) maxM = Math.ceil(e / 60) * 60;
+    }
+    return { startMin: minM, endMin: maxM };
+  }, [openTime, closeTime, dayAppointments]);
+
+  const totalSlots = Math.floor((endMin - startMin) / slotStepMinutes);
+  const totalHeight = totalSlots * ROW_HEIGHT;
 
   const sortedMobileAppointments = useMemo(() => {
     const visibleIds = new Set(visibleStaff.map((s) => s.id));
@@ -206,9 +218,11 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
                   </span>
                 </div>
 
-                <p className="mt-1.5 truncate text-xs font-medium text-zinc-700">
-                  {svcNames || 'Custom Service'}
-                </p>
+                {svcNames && (
+                  <p className="mt-1.5 truncate text-xs font-medium text-zinc-700">
+                    {svcNames}
+                  </p>
+                )}
 
                 <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-[#F3F1EC] pt-2 text-xs">
                   <div className="flex items-center gap-1.5 text-zinc-600">
@@ -434,9 +448,9 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
                                 {formatTime12h(appt.startTime)}
                               </span>
                             </div>
-                            {!isCompact && (
+                            {!isCompact && svcNames && (
                               <p className="mt-0.5 truncate text-[11px] opacity-85">
-                                {svcNames || 'Custom Service'}
+                                {svcNames}
                               </p>
                             )}
                           </div>
