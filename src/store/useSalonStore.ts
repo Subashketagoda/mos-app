@@ -166,77 +166,45 @@ export function useSalonStore(session: Session | null, staffViewerName: string |
         setRolesReady(Boolean(staffViewerName));
       }
 
-      // Auto-seed brand-new empty cloud database with Mosphere defaults (Admin only)
-      if (session && (staffRes.data?.length ?? 0) === 0 && (servicesRes.data?.length ?? 0) === 0) {
-        const seed = createSeedState();
-        await supabase.from('salon_settings').upsert({
-          id: 'default',
-          salon_name: seed.settings.salonName,
-          currency_symbol: seed.settings.currencySymbol,
-          open_time: seed.settings.openTime,
-          close_time: seed.settings.closeTime,
-          slot_step_minutes: seed.settings.slotStepMinutes,
-          active_staff_desk_name: seed.settings.activeStaffDeskName,
-        });
-        await supabase.from('staff').insert(
-          seed.staff.map((st) => ({
-            id: st.id,
-            name: st.name,
-            role: st.role,
-            specialty: st.specialty,
-            color: st.color,
-            shift_start: st.shiftStart,
-            shift_end: st.shiftEnd,
-            active: st.active,
-          }))
+      // Auto-register staff member by name when Staff logs in without password
+      let loadedStaff = (staffRes.data ?? []).map(mapStaffRow);
+      if (!session && staffViewerName) {
+        const cleanName = staffViewerName.trim();
+        const exists = loadedStaff.some(
+          (s) => s.name.trim().toLowerCase() === cleanName.toLowerCase()
         );
-        await supabase.from('services').insert(
-          seed.services.map((sv) => ({
-            id: sv.id,
-            name: sv.name,
-            category: sv.category,
-            duration_minutes: sv.durationMinutes,
-            price: sv.price,
-            active: sv.active,
-          }))
-        );
-        await supabase.from('clients').insert(
-          seed.clients.map((c) => ({
-            id: c.id,
-            name: c.name,
-            phone: c.phone,
-            email: c.email ?? null,
-            preferred_staff_id: c.preferredStaffId ?? null,
-            notes: c.notes,
-            vip: c.vip,
-            created_at: c.createdAt,
-          }))
-        );
-        await supabase.from('appointments').insert(
-          seed.appointments.map((a) => ({
-            id: a.id,
-            client_id: a.clientId,
-            staff_id: a.staffId,
-            service_ids: a.serviceIds,
-            date: a.date,
-            start_time: a.startTime,
-            duration_minutes: a.durationMinutes,
-            price: a.price,
-            status: a.status,
-            source: a.source,
-            notes: a.notes,
-            created_at: a.createdAt,
-            updated_at: a.updatedAt,
-          }))
-        );
-        setState(seed);
-        return;
+        if (cleanName && !exists) {
+          const palette = ['#1F4E46', '#2B5B84', '#7C4D3A', '#5B4B8A', '#8C3B58', '#2F6F4E'];
+          const newMember: StaffMember = {
+            id: makeId('st'),
+            name: cleanName,
+            role: 'Staff',
+            specialty: '',
+            color: palette[loadedStaff.length % palette.length],
+            shiftStart: '09:00',
+            shiftEnd: '18:30',
+            active: true,
+          };
+          const { error: insertErr } = await supabase.from('staff').insert({
+            id: newMember.id,
+            name: newMember.name,
+            role: newMember.role,
+            specialty: newMember.specialty,
+            color: newMember.color,
+            shift_start: newMember.shiftStart,
+            shift_end: newMember.shiftEnd,
+            active: newMember.active,
+          });
+          if (!insertErr) {
+            loadedStaff = [...loadedStaff, newMember];
+          }
+        }
       }
 
       const fallback = createSeedState();
       setState({
         settings: settingsRes.data ? mapSettingsRow(settingsRes.data) : fallback.settings,
-        staff: (staffRes.data ?? []).map(mapStaffRow),
+        staff: loadedStaff,
         services: (servicesRes.data ?? []).map(mapServiceRow),
         clients: (clientsRes.data ?? []).map(mapClientRow),
         appointments: (apptsRes.data ?? []).map(mapAppointmentRow),

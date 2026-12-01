@@ -200,12 +200,30 @@ export function App() {
   }, [isAdmin, activeTab]);
 
   const handleStaffEnter = (name: string) => {
+    const clean = name.trim();
+    if (!clean) return;
     try {
-      localStorage.setItem(STAFF_VIEWER_KEY, name);
+      localStorage.setItem(STAFF_VIEWER_KEY, clean);
     } catch {
       // Ignore storage errors
     }
-    setStaffViewerName(name);
+    if (!isCloud) {
+      const exists = state.staff.some(
+        (s) => s.name.trim().toLowerCase() === clean.toLowerCase()
+      );
+      if (!exists) {
+        addStaff({
+          name: clean,
+          role: 'Staff',
+          specialty: '',
+          color: '#1F4E46',
+          shiftStart: '09:00',
+          shiftEnd: '18:30',
+          active: true,
+        });
+      }
+    }
+    setStaffViewerName(clean);
   };
 
   const handleSignOut = () => {

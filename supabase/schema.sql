@@ -98,17 +98,26 @@ create policy "Admin write salon_settings"
   using (auth.role() = 'authenticated')
   with check (auth.role() = 'authenticated');
 
--- staff
+-- staff (Staff can auto-register by name on login; Admin can edit/delete)
 drop policy if exists "Staff full access staff" on public.staff;
 drop policy if exists "Public read staff" on public.staff;
+drop policy if exists "Staff self register" on public.staff;
 drop policy if exists "Admin write staff" on public.staff;
+drop policy if exists "Admin update staff" on public.staff;
+drop policy if exists "Admin delete staff" on public.staff;
 create policy "Public read staff"
   on public.staff for select
   using (true);
-create policy "Admin write staff"
-  on public.staff for all
+create policy "Staff self register"
+  on public.staff for insert
+  with check (true);
+create policy "Admin update staff"
+  on public.staff for update
   using (auth.role() = 'authenticated')
   with check (auth.role() = 'authenticated');
+create policy "Admin delete staff"
+  on public.staff for delete
+  using (auth.role() = 'authenticated');
 
 -- services
 drop policy if exists "Staff full access services" on public.services;
@@ -167,3 +176,9 @@ begin
     end;
   end loop;
 end $$;
+
+-- 9. Remove initial demo rows if present
+delete from public.appointments where id in ('ap-1','ap-2','ap-3','ap-4','ap-5','ap-6','ap-7');
+delete from public.clients where id in ('cl-1','cl-2','cl-3','cl-4','cl-5','cl-6');
+delete from public.staff where id in ('st-1','st-2','st-3','st-4');
+delete from public.services where id in ('sv-1','sv-2','sv-3','sv-4','sv-5','sv-6','sv-7','sv-8');
