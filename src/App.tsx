@@ -7,7 +7,6 @@ import {
   Clock,
   LogOut,
   Plus,
-  Search,
   Settings,
   Sparkles,
   UserPlus,
@@ -88,9 +87,6 @@ export function App() {
 
   const [activeTab, setActiveTab] = useState<NavTab>('schedule');
   const [selectedDate, setSelectedDate] = useState<string>(getTodayISO);
-  const [selectedStaffFilter, setSelectedStaffFilter] = useState<string>('all');
-  const [showCancelled, setShowCancelled] = useState<boolean>(false);
-  const [scheduleSearch, setScheduleSearch] = useState<string>('');
 
   // Drawers
   const [bookingDrawerOpen, setBookingDrawerOpen] = useState(false);
@@ -453,75 +449,14 @@ export function App() {
         {activeTab === 'schedule' && (
           <div className="space-y-3">
             {/* Mobile Day Summary Strip */}
-            <div className="flex items-center justify-between rounded-xl border border-[#E6E2D8] bg-white px-3.5 py-2.5 text-xs lg:hidden">
+            <div className="mx-auto flex max-w-3xl items-center justify-between rounded-xl border border-[#E6E2D8] bg-white px-4 py-2.5 text-xs lg:hidden">
               <span className="font-medium text-zinc-600">
                 <strong className="tabular-nums text-zinc-900">{dayMetrics.totalBookings}</strong>{' '}
-                bookings ·{' '}
-                <strong className="tabular-nums text-[#1F4E46]">{dayMetrics.activeFloor}</strong>{' '}
-                on floor
+                bookings
               </span>
               <span className="text-[11px] font-medium text-zinc-500">
                 {formatReadableDate(selectedDate)}
               </span>
-            </div>
-
-            {/* Timeline Toolbar */}
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-                <button
-                  type="button"
-                  onClick={() => setSelectedStaffFilter('all')}
-                  className={`shrink-0 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                    selectedStaffFilter === 'all'
-                      ? 'bg-zinc-900 text-white'
-                      : 'border border-[#E6E2D8] bg-white text-zinc-700 hover:bg-zinc-50'
-                  }`}
-                >
-                  All Staff ({state.staff.filter((s) => s.active).length})
-                </button>
-                {state.staff
-                  .filter((s) => s.active)
-                  .map((member) => (
-                    <button
-                      key={member.id}
-                      type="button"
-                      onClick={() => setSelectedStaffFilter(member.id)}
-                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                        selectedStaffFilter === member.id
-                          ? 'bg-zinc-900 text-white'
-                          : 'border border-[#E6E2D8] bg-white text-zinc-700 hover:bg-zinc-50'
-                      }`}
-                    >
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: member.color }}
-                      />
-                      {member.name.split(' ')[0]}
-                    </button>
-                  ))}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="relative flex-1 sm:w-52 sm:flex-none">
-                  <Search className="pointer-events-none absolute top-2 left-2.5 h-3.5 w-3.5 text-zinc-400" />
-                  <input
-                    type="text"
-                    value={scheduleSearch}
-                    onChange={(e) => setScheduleSearch(e.target.value)}
-                    placeholder="Search client or service..."
-                    className="w-full rounded-lg border border-[#E6E2D8] bg-white py-1.5 pr-2.5 pl-8 text-xs focus:border-[#1F4E46] focus:outline-none"
-                  />
-                </div>
-                <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-zinc-600">
-                  <input
-                    type="checkbox"
-                    checked={showCancelled}
-                    onChange={(e) => setShowCancelled(e.target.checked)}
-                    className="h-3.5 w-3.5 rounded border-zinc-300 accent-[#1F4E46]"
-                  />
-                  Cancelled
-                </label>
-              </div>
             </div>
 
             <ScheduleTimeline
@@ -534,9 +469,8 @@ export function App() {
               clients={state.clients}
               services={state.services}
               appointments={state.appointments}
-              showCancelled={showCancelled}
-              selectedStaffFilter={selectedStaffFilter}
-              searchQuery={scheduleSearch}
+              showCancelled={false}
+              selectedStaffFilter="all"
               readOnly={!isAdmin}
               onSelectSlot={(staffId, startTime) =>
                 isAdmin && openNewBooking({ staffId, startTime, walkIn: false })
