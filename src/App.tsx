@@ -12,6 +12,7 @@ import {
   MapPin,
   Package,
   Plus,
+  RefreshCw,
   Settings,
   Sparkles,
   UserPlus,
@@ -98,6 +99,7 @@ export function App() {
     setLocalRole,
     setUserRole,
     removeUserRole,
+    refreshCloud,
     addAppointment,
     updateAppointment,
     setAppointmentStatus,
@@ -588,16 +590,23 @@ export function App() {
                 <h1 className="text-base font-bold tracking-tight text-white">
                   {state.settings.salonName}
                 </h1>
-                <span
-                  className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold ${
-                    isCloud
-                      ? 'bg-emerald-500/15 text-emerald-300'
-                      : 'bg-zinc-800 text-zinc-400'
-                  }`}
-                >
-                  <Wifi className="h-2.5 w-2.5" />
-                  {isCloud ? (syncing ? 'Syncing...' : 'Live') : 'Local'}
-                </span>
+                {isCloud ? (
+                  <button
+                    type="button"
+                    onClick={() => void refreshCloud()}
+                    title="Tap to sync latest updates"
+                    className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 hover:bg-emerald-500/25"
+                  >
+                    <Wifi className="h-2.5 w-2.5" />
+                    <span>{syncing ? 'Syncing...' : 'Live'}</span>
+                    <RefreshCw className={`h-2.5 w-2.5 ${syncing ? 'animate-spin' : ''}`} />
+                  </button>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded-md bg-zinc-800 px-2 py-0.5 text-[10px] font-semibold text-zinc-400">
+                    <Wifi className="h-2.5 w-2.5" />
+                    Local
+                  </span>
+                )}
               </div>
               <p className="text-[11px] text-zinc-400">
                 Grab Life · Staff Desk

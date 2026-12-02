@@ -152,147 +152,168 @@ export function useSalonStore(session: Session | null, staffViewerName: string |
     }
   }, [state, isCloud]);
 
-  const fetchCloudState = useCallback(async () => {
-    if (!supabase || (!session && !staffViewerName)) return;
-    setSyncing(true);
-    setSyncError(null);
-    try {
-      const [
-        settingsRes,
-        staffRes,
-        servicesRes,
-        clientsRes,
-        apptsRes,
-        rolesRes,
-        requestsRes,
-        stockRes,
-      ] = await Promise.all([
-        supabase.from('salon_settings').select('*').eq('id', 'default').maybeSingle(),
-        supabase.from('staff').select('*').order('name'),
-        supabase.from('services').select('*').order('category'),
-        supabase.from('clients').select('*').order('name'),
-        supabase.from('appointments').select('*').order('date').order('start_time'),
-        session
-          ? supabase.from('user_roles').select('*').order('email')
-          : Promise.resolve({ data: null, error: null }),
-        supabase.from('staff_requests').select('*').order('created_at', { ascending: false }),
-        supabase.from('stock_items').select('*').order('name'),
-      ]);
-
-      const firstErr =
-        settingsRes.error ||
-        staffRes.error ||
-        servicesRes.error ||
-        clientsRes.error ||
-        apptsRes.error;
-      if (firstErr) throw firstErr;
-
-      // Handle user_roles table (only when authenticated)
-      if (session && !rolesRes.error) {
-        const mappedRoles: UserRoleEntry[] = (rolesRes.data ?? []).map((r) => ({
-          email: String(r.email).toLowerCase(),
-          role: r.role === 'admin' ? 'admin' : 'staff',
-        }));
-
-        const myEmail = session.user.email?.toLowerCase();
-        if (mappedRoles.length === 0 && myEmail) {
-          // First user on a fresh database becomes Admin automatically
-          await supabase.from('user_roles').upsert({ email: myEmail, role: 'admin' });
-          setUserRoles([{ email: myEmail, role: 'admin' }]);
-        } else {
-          setUserRoles(mappedRoles);
-        }
-        setRolesReady(true);
-      } else {
-        setRolesReady(Boolean(staffViewerName));
+  const fetchCloudState = useCallback(
+    async (opts?: { silent?: boolean }) => {
+      if (!supabase || (!session && !staffViewerName)) return;
+      const silent = Boolean(opts?.silent);
+      if (!silent) {
+        setSyncing(true);
+        setSyncError(null);
       }
+      try {
+        const [
+          settingsRes,
+          staffRes,
+          servicesRes,
+          clientsRes,
+          apptsRes,
+          rolesRes,
+          requestsRes,
+          stockRes,
+        ] = await Promise.all([
+          supabase.from('salon_settings').select('*').eq('id', 'default').maybeSingle(),
+          supabase.from('staff').select('*').order('name'),
+          supabase.from('services').select('*').order('category'),
+          supabase.from('clients').select('*').order('name'),
+          supabase.from('appointments').select('*').order('date').order('start_time'),
+          session
+            ? supabase.from('user_roles').select('*').order('email')
+            : Promise.resolve({ data: null, error: null }),
+          supabase.from('staff_requests').select('*').order('created_at', { ascending: false }),
+          supabase.from('stock_items').select('*').order('name'),
+        ]);
 
-      // Auto-register staff member by name when Staff logs in without password
-      let loadedStaff = (staffRes.data ?? []).map(mapStaffRow);
-      if (!session && staffViewerName) {
-        const cleanName = staffViewerName.trim();
-        const exists = loadedStaff.some(
-          (s) => s.name.trim().toLowerCase() === cleanName.toLowerCase()
-        );
-        if (cleanName && !exists) {
-          const palette = ['#1F4E46', '#2B5B84', '#7C4D3A', '#5B4B8A', '#8C3B58', '#2F6F4E'];
-          const newMember: StaffMember = {
-            id: makeId('st'),
-            name: cleanName,
-            role: 'Staff',
-            specialty: '',
-            color: palette[loadedStaff.length % palette.length],
-            shiftStart: '09:00',
-            shiftEnd: '18:30',
-            active: true,
-          };
-          const { error: insertErr } = await supabase.from('staff').insert({
-            id: newMember.id,
-            name: newMember.name,
-            role: newMember.role,
-            specialty: newMember.specialty,
-            color: newMember.color,
-            shift_start: newMember.shiftStart,
-            shift_end: newMember.shiftEnd,
-            active: newMember.active,
-          });
-          if (!insertErr) {
-            loadedStaff = [...loadedStaff, newMember];
+        const firstErr =
+          settingsRes.error ||
+          staffRes.error ||
+          servicesRes.error ||
+          clientsRes.error ||
+          apptsRes.error;
+        if (firstErr) throw firstErr;
+
+        if (stockRes.error) {
+          setSyncError(
+            `Stock sync failed: ${stockRes.error.message}. Run supabase/schema.sql in Supabase SQL Editor.`
+          );
+        }
+
+        // Handle user_roles table (only when authenticated)
+        if (session && !rolesRes.error) {
+          const mappedRoles: UserRoleEntry[] = (rolesRes.data ?? []).map((r) => ({
+            email: String(r.email).toLowerCase(),
+            role: r.role === 'admin' ? 'admin' : 'staff',
+          }));
+
+          const myEmail = session.user.email?.toLowerCase();
+          if (mappedRoles.length === 0 && myEmail) {
+            // First user on a fresh database becomes Admin automatically
+            await supabase.from('user_roles').upsert({ email: myEmail, role: 'admin' });
+            setUserRoles([{ email: myEmail, role: 'admin' }]);
+          } else {
+            setUserRoles(mappedRoles);
+          }
+          setRolesReady(true);
+        } else {
+          setRolesReady(Boolean(staffViewerName));
+        }
+
+        // Auto-register staff member by name when Staff logs in without password
+        let loadedStaff = (staffRes.data ?? []).map(mapStaffRow);
+        if (!session && staffViewerName) {
+          const cleanName = staffViewerName.trim();
+          const exists = loadedStaff.some(
+            (s) => s.name.trim().toLowerCase() === cleanName.toLowerCase()
+          );
+          if (cleanName && !exists) {
+            const palette = ['#1F4E46', '#2B5B84', '#7C4D3A', '#5B4B8A', '#8C3B58', '#2F6F4E'];
+            const newMember: StaffMember = {
+              id: makeId('st'),
+              name: cleanName,
+              role: 'Staff',
+              specialty: '',
+              color: palette[loadedStaff.length % palette.length],
+              shiftStart: '09:00',
+              shiftEnd: '18:30',
+              active: true,
+            };
+            const { error: insertErr } = await supabase.from('staff').insert({
+              id: newMember.id,
+              name: newMember.name,
+              role: newMember.role,
+              specialty: newMember.specialty,
+              color: newMember.color,
+              shift_start: newMember.shiftStart,
+              shift_end: newMember.shiftEnd,
+              active: newMember.active,
+            });
+            if (!insertErr) {
+              loadedStaff = [...loadedStaff, newMember];
+            }
           }
         }
+
+        const fallback = createSeedState();
+        setState((prev) => ({
+          settings: settingsRes.data ? mapSettingsRow(settingsRes.data) : fallback.settings,
+          staff: loadedStaff,
+          services: (servicesRes.data ?? []).map(mapServiceRow),
+          clients: (clientsRes.data ?? []).map(mapClientRow),
+          appointments: (apptsRes.data ?? []).map(mapAppointmentRow),
+          requests: !requestsRes.error ? (requestsRes.data ?? []).map(mapRequestRow) : prev.requests,
+          stock: !stockRes.error ? (stockRes.data ?? []).map(mapStockRow) : prev.stock,
+        }));
+      } catch (err) {
+        if (!silent) {
+          setSyncError(err instanceof Error ? err.message : 'Failed to sync with Supabase');
+        }
+      } finally {
+        if (!silent) {
+          setSyncing(false);
+        }
       }
+    },
+    [supabase, session, staffViewerName]
+  );
 
-      const fallback = createSeedState();
-      setState({
-        settings: settingsRes.data ? mapSettingsRow(settingsRes.data) : fallback.settings,
-        staff: loadedStaff,
-        services: (servicesRes.data ?? []).map(mapServiceRow),
-        clients: (clientsRes.data ?? []).map(mapClientRow),
-        appointments: (apptsRes.data ?? []).map(mapAppointmentRow),
-        requests: !requestsRes.error ? (requestsRes.data ?? []).map(mapRequestRow) : [],
-        stock: !stockRes.error ? (stockRes.data ?? []).map(mapStockRow) : [],
-      });
-    } catch (err) {
-      setSyncError(err instanceof Error ? err.message : 'Failed to sync with Supabase');
-    } finally {
-      setSyncing(false);
-    }
-  }, [supabase, session, staffViewerName]);
-
-  // Initial load + Realtime subscription when in Cloud mode (Admin or Staff Viewer)
+  // Initial load + Realtime + focus/visibility + polling fallback in Cloud mode
   useEffect(() => {
     if (!supabase || (!session && !staffViewerName)) return;
-    fetchCloudState();
+    void fetchCloudState();
+
+    const triggerSilentSync = () => {
+      void fetchCloudState({ silent: true });
+    };
 
     const channel = supabase
       .channel('mosphere-staff-desk-realtime')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'appointments' }, () => {
-        fetchCloudState();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'clients' }, () => {
-        fetchCloudState();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'staff' }, () => {
-        fetchCloudState();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'services' }, () => {
-        fetchCloudState();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'salon_settings' }, () => {
-        fetchCloudState();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_roles' }, () => {
-        fetchCloudState();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_requests' }, () => {
-        fetchCloudState();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'stock_items' }, () => {
-        fetchCloudState();
-      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'appointments' }, triggerSilentSync)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'clients' }, triggerSilentSync)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'staff' }, triggerSilentSync)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'services' }, triggerSilentSync)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'salon_settings' }, triggerSilentSync)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_roles' }, triggerSilentSync)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'staff_requests' }, triggerSilentSync)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'stock_items' }, triggerSilentSync)
       .subscribe();
 
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        triggerSilentSync();
+      }
+    };
+
+    window.addEventListener('focus', triggerSilentSync);
+    document.addEventListener('visibilitychange', handleVisibility);
+    const pollTimer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        triggerSilentSync();
+      }
+    }, 8000);
+
     return () => {
+      window.removeEventListener('focus', triggerSilentSync);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.clearInterval(pollTimer);
       supabase.removeChannel(channel);
     };
   }, [supabase, session, staffViewerName, fetchCloudState]);
@@ -654,9 +675,13 @@ export function useSalonStore(session: Session | null, staffViewerName: string |
           ...prev,
           stock: (prev.stock ?? []).filter((item) => item.id !== created.id),
         }));
-        setSyncError(`Stock save failed: ${error.message}`);
+        const rlsHint = /row-level security|policy/i.test(error.message)
+          ? ' Run the Public insert stock_items policy in supabase/schema.sql.'
+          : '';
+        setSyncError(`Stock save failed: ${error.message}.${rlsHint}`);
         return false;
       }
+      setSyncError(null);
     }
     return true;
   };
@@ -675,11 +700,21 @@ export function useSalonStore(session: Session | null, staffViewerName: string |
       ),
     }));
     if (isCloud && supabase) {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('stock_items')
         .update({ ...dbPatch, updated_at: updatedAt })
-        .eq('id', id);
-      if (error) setSyncError(`${errorLabel}: ${error.message}`);
+        .eq('id', id)
+        .select('id');
+      if (error || !data || data.length === 0) {
+        setSyncError(
+          error
+            ? `${errorLabel}: ${error.message}`
+            : `${errorLabel}: Update was blocked by Supabase RLS. Run the stock_items policies in supabase/schema.sql.`
+        );
+        void fetchCloudState({ silent: true });
+      } else {
+        setSyncError(null);
+      }
     }
   };
 
