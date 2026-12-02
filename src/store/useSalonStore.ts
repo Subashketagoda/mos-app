@@ -650,6 +650,10 @@ export function useSalonStore(session: Session | null, staffViewerName: string |
         updated_at: created.updatedAt,
       });
       if (error) {
+        setState((prev) => ({
+          ...prev,
+          stock: (prev.stock ?? []).filter((item) => item.id !== created.id),
+        }));
         setSyncError(`Stock save failed: ${error.message}`);
         return false;
       }

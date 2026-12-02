@@ -205,11 +205,12 @@ create policy "Admin delete staff_requests"
   on public.staff_requests for delete
   using (auth.role() = 'authenticated');
 
--- stock_items (Staff & Admin can view and update quantity; Admin can add/delete)
+-- stock_items (Staff & Admin can view, add low items, and update quantity; Admin can delete)
 alter table public.stock_items enable row level security;
 drop policy if exists "Public read stock_items" on public.stock_items;
 drop policy if exists "Public update stock_items" on public.stock_items;
 drop policy if exists "Admin insert stock_items" on public.stock_items;
+drop policy if exists "Public insert stock_items" on public.stock_items;
 drop policy if exists "Admin delete stock_items" on public.stock_items;
 create policy "Public read stock_items"
   on public.stock_items for select
@@ -218,9 +219,9 @@ create policy "Public update stock_items"
   on public.stock_items for update
   using (true)
   with check (true);
-create policy "Admin insert stock_items"
+create policy "Public insert stock_items"
   on public.stock_items for insert
-  with check (auth.role() = 'authenticated');
+  with check (true);
 create policy "Admin delete stock_items"
   on public.stock_items for delete
   using (auth.role() = 'authenticated');

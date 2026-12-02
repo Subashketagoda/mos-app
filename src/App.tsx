@@ -974,7 +974,9 @@ export function App() {
             onToggleAlerts={handleToggleAlerts}
             onAddStock={async (input) => {
               const ok = await addStockItem(input);
-              if (ok) showToast('Stock item added');
+              if (ok) {
+                showToast(isAdmin ? 'Stock item added' : 'Low stock item sent to Admin');
+              }
               return ok;
             }}
             onUpdateQuantity={(id, qty) => {
