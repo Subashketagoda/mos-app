@@ -4,7 +4,9 @@ import {
   Calendar,
   Clock,
   Edit3,
+  MapPin,
   Phone,
+  Scissors,
   Sparkles,
   Trash2,
   UserX,
@@ -18,6 +20,7 @@ import type {
   ServiceItem,
   StaffMember,
 } from '../types/salon';
+import { parseBookingNotes } from '../utils/booking';
 import { STATUS_META } from '../utils/status';
 import { formatDuration, formatReadableDate, formatTime12h } from '../utils/time';
 
@@ -50,6 +53,8 @@ export const AppointmentDetailDrawer: React.FC<AppointmentDetailDrawerProps> = (
   const bookedServices = appointment.serviceIds
     .map((id) => services.find((s) => s.id === id))
     .filter((s): s is ServiceItem => Boolean(s));
+  const parsedNotes = parseBookingNotes(appointment.notes);
+  const serviceText = parsedNotes.service;
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 backdrop-blur-xs sm:items-stretch sm:justify-end">
@@ -103,7 +108,7 @@ export const AppointmentDetailDrawer: React.FC<AppointmentDetailDrawerProps> = (
             </button>
           )}
 
-          {/* Date & Time Summary */}
+          {/* Date, Time & Salon Summary */}
           <div className="grid grid-cols-2 gap-3 rounded-xl border border-zinc-800 bg-[#18181B] p-4 text-sm">
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
@@ -123,24 +128,46 @@ export const AppointmentDetailDrawer: React.FC<AppointmentDetailDrawerProps> = (
                 {formatTime12h(appointment.startTime)}
               </p>
             </div>
+            {parsedNotes.branch && (
+              <div className="col-span-2 border-t border-zinc-800 pt-3">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-zinc-400">
+                  Salon Location
+                </p>
+                <p className="mt-1 inline-flex items-center gap-1.5 font-medium text-white">
+                  <MapPin
+                    className={`h-3.5 w-3.5 ${
+                      parsedNotes.branch === 'Nawala' ? 'text-sky-400' : 'text-violet-400'
+                    }`}
+                  />
+                  <span>{parsedNotes.branch}</span>
+                </p>
+              </div>
+            )}
           </div>
 
-          {/* Services if any */}
-          {bookedServices.length > 0 && (
+          {/* Service */}
+          {(serviceText || bookedServices.length > 0) && (
             <div>
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-400">
-                Booked Services
+                Service
               </h3>
-              <div className="divide-y divide-zinc-800 rounded-xl border border-zinc-800 bg-[#18181B]">
-                {bookedServices.map((svc) => (
-                  <div key={svc.id} className="flex items-center justify-between px-4 py-2.5 text-sm">
-                    <p className="font-medium text-white">{svc.name}</p>
-                    <span className="tabular-nums text-xs font-medium text-zinc-400">
-                      {formatDuration(svc.durationMinutes)}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              {serviceText ? (
+                <div className="flex items-center gap-2 rounded-xl border border-zinc-800 bg-[#18181B] px-4 py-3 text-sm font-medium text-white">
+                  <Scissors className="h-4 w-4 shrink-0 text-emerald-400" />
+                  <span>{serviceText}</span>
+                </div>
+              ) : (
+                <div className="divide-y divide-zinc-800 rounded-xl border border-zinc-800 bg-[#18181B]">
+                  {bookedServices.map((svc) => (
+                    <div key={svc.id} className="flex items-center justify-between px-4 py-2.5 text-sm">
+                      <p className="font-medium text-white">{svc.name}</p>
+                      <span className="tabular-nums text-xs font-medium text-zinc-400">
+                        {formatDuration(svc.durationMinutes)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

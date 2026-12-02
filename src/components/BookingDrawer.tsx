@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { X } from 'lucide-react';
+import { MapPin, X } from 'lucide-react';
 import type {
   Appointment,
   AppointmentStatus,
@@ -8,6 +8,12 @@ import type {
   ServiceItem,
   StaffMember,
 } from '../types/salon';
+import {
+  formatBookingNotes,
+  parseBookingNotes,
+  SALON_BRANCHES,
+  type SalonBranch,
+} from '../utils/booking';
 import { formatTime12h } from '../utils/time';
 
 interface BookingDrawerProps {
@@ -16,6 +22,7 @@ interface BookingDrawerProps {
   initialDate: string;
   initialStaffId: string;
   initialStartTime: string;
+  initialBranch?: SalonBranch | '';
   isWalkIn?: boolean;
   openTime: string;
   closeTime: string;
@@ -42,9 +49,12 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
   initialDate,
   initialStaffId,
   initialStartTime,
+  initialBranch = '',
   isWalkIn = false,
   staff,
   clients,
+  services,
+  appointments,
   onClose,
   onSave,
   onQuickCreateClient,
@@ -54,6 +64,8 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
   const [selectedClientId, setSelectedClientId] = useState<string>('');
   const [clientName, setClientName] = useState('');
   const [clientPhone, setClientPhone] = useState('');
+  const [branch, setBranch] = useState<SalonBranch | ''>(initialBranch);
+  const [serviceText, setServiceText] = useState('');
   const [date, setDate] = useState(initialDate);
   const [startTime, setStartTime] = useState(initialStartTime);
   const [formError, setFormError] = useState<string | null>(null);
@@ -64,20 +76,87 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
     setFormError(null);
     if (editingAppointment) {
       const existing = clients.find((c) => c.id === editingAppointment.clientId);
+      const parsed = parseBookingNotes(editingAppointment.notes);
+      const fallbackServices = editingAppointment.serviceIds
+        .map((id) => services.find((s) => s.id === id)?.name)
+        .filter((name): name is string => Boolean(name))
+        .join(', ');
       setSelectedClientId(editingAppointment.clientId);
       setClientName(existing?.name ?? '');
       setClientPhone(existing?.phone && existing.phone !== 'No phone' ? existing.phone : '');
+      setBranch(parsed.branch ?? initialBranch ?? '');
+      setServiceText(parsed.service || fallbackServices);
       setDate(editingAppointment.date);
       setStartTime(editingAppointment.startTime);
     } else {
       setSelectedClientId('');
       setClientName('');
       setClientPhone('');
+      setBranch(initialBranch);
+      setServiceText('');
       setDate(initialDate);
       setStartTime(initialStartTime);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, editingAppointment, initialDate, initialStartTime]);
+  }, [isOpen, editingAppointment, initialDate, initialStartTime, initialBranch]);
+
+  const quickServiceOptions = useMemo(() => {
+    const seen = new Set<string>();
+    const options: string[] = [];
+
+    const addOption = (raw: string) => {
+      const clean = raw.trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+      if (seen.has(key)) return;
+      seen.add(key);
+      options.push(clean);
+    };
+
+    services.filter((s) => s.active).forEach((s) => addOption(s.name));
+
+    for (let i = appointments.length - 1; i >= 0 && options.length < 10; i--) {
+      const note = parseBookingNotes(appointments[i]?.notes ?? '').service;
+      note.split(',').forEach((part) => {
+        if (options.length < 10) addOption(part);
+      });
+    }
+
+    if (services.filter((s) => s.active).length === 0) {
+      [
+        'Haircut',
+        'Beard Trim',
+        'Hair Color',
+        'Treatment',
+        'Facial',
+        'Manicure / Pedicure',
+        'Bridal / Dressing',
+      ].forEach((preset) => {
+        if (options.length < 10) addOption(preset);
+      });
+    }
+
+    return options;
+  }, [services, appointments]);
+
+  const selectedServiceTokens = useMemo(
+    () =>
+      serviceText
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+    [serviceText]
+  );
+
+  const toggleQuickService = (label: string) => {
+    const exists = selectedServiceTokens.some(
+      (token) => token.toLowerCase() === label.toLowerCase()
+    );
+    const nextTokens = exists
+      ? selectedServiceTokens.filter((token) => token.toLowerCase() !== label.toLowerCase())
+      : [...selectedServiceTokens, label];
+    setServiceText(nextTokens.join(', '));
+  };
 
   const matchingClients = useMemo(() => {
     const q = clientName.trim().toLowerCase();
@@ -103,6 +182,11 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
     const trimmedName = clientName.trim();
     if (!trimmedName) {
       setFormError('Please enter the client name.');
+      return;
+    }
+
+    if (!branch) {
+      setFormError('Please select the salon location (Nawala or Negombo).');
       return;
     }
 
@@ -147,18 +231,29 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
         ? 'walk_in'
         : 'phone';
 
+    const trimmedService = serviceText.trim();
+    const tokenSet = new Set(
+      trimmedService
+        .split(',')
+        .map((t) => t.trim().toLowerCase())
+        .filter(Boolean)
+    );
+    const matchedServiceIds = services
+      .filter((s) => tokenSet.has(s.name.trim().toLowerCase()))
+      .map((s) => s.id);
+
     const ok = await onSave(
       {
         clientId: resolvedClientId,
         staffId: resolvedStaffId,
-        serviceIds: editingAppointment?.serviceIds ?? [],
+        serviceIds: matchedServiceIds,
         date,
         startTime,
         durationMinutes: editingAppointment?.durationMinutes ?? 60,
         price: editingAppointment?.price ?? 0,
         status: defaultStatus,
         source: defaultSource,
-        notes: editingAppointment?.notes ?? '',
+        notes: formatBookingNotes(branch, trimmedService),
       },
       editingAppointment?.id
     );
@@ -197,6 +292,33 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-5 py-5 space-y-5">
+          {/* Salon Branch */}
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-zinc-400">
+              Salon Location *
+            </label>
+            <div className="grid grid-cols-2 gap-2.5">
+              {SALON_BRANCHES.map((loc) => {
+                const active = branch === loc;
+                return (
+                  <button
+                    key={loc}
+                    type="button"
+                    onClick={() => setBranch(loc)}
+                    className={`flex items-center justify-center gap-2 rounded-xl border px-3.5 py-2.5 text-sm font-semibold transition-colors ${
+                      active
+                        ? 'border-emerald-500 bg-emerald-600/20 text-emerald-300 shadow-xs'
+                        : 'border-zinc-700 bg-[#18181B] text-zinc-300 hover:border-zinc-600 hover:text-white'
+                    }`}
+                  >
+                    <MapPin className="h-4 w-4 shrink-0" />
+                    <span>{loc}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Client Name & Optional Phone */}
           <div className="space-y-3">
             <div>
@@ -247,6 +369,46 @@ export const BookingDrawer: React.FC<BookingDrawerProps> = ({
                 className="w-full rounded-xl border border-zinc-700 bg-[#18181B] px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
               />
             </div>
+          </div>
+
+          {/* Service */}
+          <div className="space-y-2.5">
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-zinc-400">
+                Service
+              </label>
+              <input
+                type="text"
+                placeholder="Type or select service (e.g. Haircut, Facial)"
+                value={serviceText}
+                onChange={(e) => setServiceText(e.target.value)}
+                className="w-full min-w-0 rounded-xl border border-zinc-700 bg-[#18181B] px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
+              />
+            </div>
+
+            {quickServiceOptions.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {quickServiceOptions.map((svcName) => {
+                  const selected = selectedServiceTokens.some(
+                    (token) => token.toLowerCase() === svcName.toLowerCase()
+                  );
+                  return (
+                    <button
+                      key={svcName}
+                      type="button"
+                      onClick={() => toggleQuickService(svcName)}
+                      className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
+                        selected
+                          ? 'border-emerald-500/60 bg-emerald-500/15 text-emerald-300'
+                          : 'border-zinc-700 bg-[#18181B] text-zinc-300 hover:border-emerald-500/60 hover:bg-emerald-500/15 hover:text-emerald-300'
+                      }`}
+                    >
+                      {svcName}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           {/* Date & Time */}

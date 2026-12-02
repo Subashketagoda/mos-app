@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { ArrowRight, Calendar, Clock, Phone, Sparkles } from 'lucide-react';
+import { ArrowRight, Calendar, Clock, MapPin, Phone, Scissors, Sparkles } from 'lucide-react';
 import type {
   Appointment,
   AppointmentStatus,
@@ -7,6 +7,7 @@ import type {
   ServiceItem,
   StaffMember,
 } from '../types/salon';
+import { parseBookingNotes, type SalonBranch } from '../utils/booking';
 import { STATUS_META } from '../utils/status';
 import { formatReadableDate, formatTime12h } from '../utils/time';
 
@@ -22,6 +23,7 @@ interface ScheduleTimelineProps {
   appointments: Appointment[];
   showCancelled: boolean;
   selectedStaffFilter: string;
+  selectedBranch?: 'all' | SalonBranch;
   searchQuery?: string;
   readOnly?: boolean;
   onSelectSlot: (staffId: string, startTime: string) => void;
@@ -32,7 +34,9 @@ interface ScheduleTimelineProps {
 export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
   date,
   clients,
+  services,
   appointments,
+  selectedBranch = 'all',
   readOnly = false,
   onSelectAppointment,
   onStatusChange,
@@ -42,11 +46,24 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
     [clients]
   );
 
+  const serviceMap = useMemo(
+    () => new Map(services.map((s) => [s.id, s])),
+    [services]
+  );
+
   const dayBookings = useMemo(() => {
     return appointments
-      .filter((a) => a.date === date && a.status !== 'cancelled' && a.status !== 'no_show')
+      .filter((a) => {
+        if (a.date !== date || a.status === 'cancelled' || a.status === 'no_show') {
+          return false;
+        }
+        if (selectedBranch !== 'all') {
+          return parseBookingNotes(a.notes).branch === selectedBranch;
+        }
+        return true;
+      })
       .sort((a, b) => a.startTime.localeCompare(b.startTime));
-  }, [appointments, date]);
+  }, [appointments, date, selectedBranch]);
 
   return (
     <div className="mx-auto max-w-2xl space-y-3">
@@ -69,6 +86,13 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
           {dayBookings.map((appt) => {
             const client = clientMap.get(appt.clientId);
             const meta = STATUS_META[appt.status];
+            const parsedNotes = parseBookingNotes(appt.notes);
+            const serviceLabel =
+              parsedNotes.service ||
+              appt.serviceIds
+                .map((id) => serviceMap.get(id)?.name)
+                .filter(Boolean)
+                .join(', ');
 
             return (
               <button
@@ -79,9 +103,23 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-sm font-bold text-emerald-400">
-                      <Clock className="h-3.5 w-3.5 shrink-0" />
-                      <span className="tabular-nums">{formatTime12h(appt.startTime)}</span>
+                    <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-emerald-400">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock className="h-3.5 w-3.5 shrink-0" />
+                        <span className="tabular-nums">{formatTime12h(appt.startTime)}</span>
+                      </span>
+                      {parsedNotes.branch && (
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${
+                            parsedNotes.branch === 'Nawala'
+                              ? 'border-sky-500/30 bg-sky-500/15 text-sky-300'
+                              : 'border-violet-500/30 bg-violet-500/15 text-violet-300'
+                          }`}
+                        >
+                          <MapPin className="h-2.5 w-2.5" />
+                          {parsedNotes.branch}
+                        </span>
+                      )}
                     </div>
                     <p className="mt-1 truncate text-base font-semibold text-white">
                       {client?.name ?? 'Unknown Client'}
@@ -89,6 +127,12 @@ export const ScheduleTimeline: React.FC<ScheduleTimelineProps> = ({
                         <Sparkles className="ml-1.5 inline h-3.5 w-3.5 text-amber-400" />
                       )}
                     </p>
+                    {serviceLabel && (
+                      <p className="mt-0.5 flex items-center gap-1.5 text-xs font-medium text-emerald-300/90">
+                        <Scissors className="h-3 w-3 shrink-0" />
+                        <span className="truncate">{serviceLabel}</span>
+                      </p>
+                    )}
                     {client?.phone && client.phone !== 'No phone' && (
                       <p className="mt-0.5 flex items-center gap-1 text-xs text-zinc-400">
                         <Phone className="h-3 w-3" />

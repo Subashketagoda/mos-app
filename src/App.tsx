@@ -1,12 +1,15 @@
 import type { Session } from '@supabase/supabase-js';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
+  Bell,
   Calendar,
   CalendarOff,
   ChevronLeft,
   ChevronRight,
   Clock,
   LogOut,
+  MapPin,
   Package,
   Plus,
   Settings,
@@ -17,17 +20,36 @@ import {
 import { AppointmentDetailDrawer } from './components/AppointmentDetailDrawer';
 import { BookingDrawer } from './components/BookingDrawer';
 import { StaffAndSettingsView } from './components/CatalogAndStaffView';
+import {
+  NotificationsPanel,
+  type AppNotification,
+} from './components/NotificationsPanel';
 import { RequestsView } from './components/RequestsView';
 import { ScheduleTimeline } from './components/ScheduleTimeline';
 import { StaffAuthGate } from './components/StaffAuthGate';
 import { StockView } from './components/StockView';
 import { createStaffAuthAccount, getSupabaseClient } from './lib/supabase';
 import { useSalonStore } from './store/useSalonStore';
-import type { Appointment, AppointmentStatus } from './types/salon';
+import type {
+  Appointment,
+  AppointmentStatus,
+  StaffRequest,
+  StockItem,
+} from './types/salon';
+import { parseBookingNotes, SALON_BRANCHES, type SalonBranch } from './utils/booking';
+import {
+  getNotificationPermission,
+  playNotificationChime,
+  registerNotificationWorker,
+  requestNotificationPermission,
+  sendDeviceNotification,
+  type DevicePermissionState,
+} from './utils/notifications';
 import { STATUS_META } from './utils/status';
 import {
   addDaysISO,
   formatReadableDate,
+  formatTime12h,
   getTodayISO,
   minutesToTime,
 } from './utils/time';
@@ -35,6 +57,8 @@ import {
 type NavTab = 'schedule' | 'requests' | 'stock' | 'staff';
 
 const STAFF_VIEWER_KEY = 'mosphere_staff_viewer_name';
+const ALERTS_ENABLED_KEY = 'mosphere_low_stock_alerts';
+const NOTIF_PROMPT_DISMISSED_KEY = 'mosphere_notif_prompt_dismissed';
 
 export function App() {
   const supabase = getSupabaseClient();
@@ -87,6 +111,8 @@ export function App() {
     deleteRequest,
     addStockItem,
     updateStockQuantity,
+    updateStockMinLevel,
+    notifyLowStock,
     deleteStockItem,
     updateSettings,
     resetDemoData,
@@ -107,6 +133,39 @@ export function App() {
   const [detailAppointmentId, setDetailAppointmentId] = useState<string | null>(null);
 
   const [toast, setToast] = useState<string | null>(null);
+  const [stockAlertToast, setStockAlertToast] = useState<string | null>(null);
+  const [alertsEnabled, setAlertsEnabled] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem(ALERTS_ENABLED_KEY);
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+  const [notifPermission, setNotifPermission] = useState<DevicePermissionState>(() =>
+    getNotificationPermission()
+  );
+  const [notifPromptDismissed, setNotifPromptDismissed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(NOTIF_PROMPT_DISMISSED_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [dismissedLowStockSig, setDismissedLowStockSig] = useState<string | null>(null);
+
+  const prevSnapshotRef = useRef<{
+    appointments: Map<string, Appointment>;
+    requests: Map<string, StaffRequest>;
+    stock: Map<string, StockItem>;
+  } | null>(null);
+  const sawCloudSyncRef = useRef(false);
+
+  useEffect(() => {
+    void registerNotificationWorker();
+  }, []);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -115,7 +174,251 @@ export function App() {
     }, 2800);
   };
 
+  const showStockAlertToast = (msg: string) => {
+    setStockAlertToast(msg);
+    setTimeout(() => {
+      setStockAlertToast((prev) => (prev === msg ? null : prev));
+    }, 4500);
+  };
+
+  const lowStockItems = useMemo(
+    () => (state.stock ?? []).filter((item) => item.quantity <= item.minLevel),
+    [state.stock]
+  );
+
+  const pendingRequestsCount = useMemo(
+    () => (state.requests ?? []).filter((r) => r.status === 'pending').length,
+    [state.requests]
+  );
+
+  const unreadNotificationsCount = useMemo(
+    () => notifications.filter((n) => !n.read).length,
+    [notifications]
+  );
+
+  const lowStockSignature = useMemo(
+    () =>
+      lowStockItems
+        .map((item) => `${item.id}:${item.quantity}:${item.minLevel}:${item.updatedAt}`)
+        .join('|'),
+    [lowStockItems]
+  );
+
+  useEffect(() => {
+    prevSnapshotRef.current = null;
+    sawCloudSyncRef.current = false;
+  }, [isCloud]);
+
+  useEffect(() => {
+    if (isCloud) {
+      if (syncing) {
+        sawCloudSyncRef.current = true;
+        return;
+      }
+      if (!sawCloudSyncRef.current && prevSnapshotRef.current === null) {
+        return;
+      }
+    }
+
+    const currentAppointments = state.appointments ?? [];
+    const currentRequests = state.requests ?? [];
+    const currentStock = state.stock ?? [];
+
+    const nextSnapshot = {
+      appointments: new Map(currentAppointments.map((a) => [a.id, a])),
+      requests: new Map(currentRequests.map((r) => [r.id, r])),
+      stock: new Map(currentStock.map((s) => [s.id, s])),
+    };
+
+    const prev = prevSnapshotRef.current;
+    if (prev === null) {
+      prevSnapshotRef.current = nextSnapshot;
+      return;
+    }
+
+    const clientMap = new Map(state.clients.map((c) => [c.id, c.name]));
+    const newEntries: AppNotification[] = [];
+    const nowIso = new Date().toISOString();
+
+    // 1. Booking notifications (new, updated, or status changed)
+    currentAppointments.forEach((appt) => {
+      const old = prev.appointments.get(appt.id);
+      const clientName = clientMap.get(appt.clientId) ?? 'Client';
+      const parsed = parseBookingNotes(appt.notes);
+      const branchLabel = parsed.branch ? ` · ${parsed.branch}` : '';
+      const timeLabel = formatTime12h(appt.startTime);
+
+      if (!old) {
+        newEntries.push({
+          id: `nf-ap-new-${appt.id}-${nowIso}`,
+          kind: 'booking',
+          title: `New Booking${branchLabel}`,
+          body: `${clientName} at ${timeLabel} (${appt.date})${parsed.service ? ` · ${parsed.service}` : ''}`,
+          createdAt: nowIso,
+          read: false,
+          targetTab: 'schedule',
+        });
+      } else if (old.status !== appt.status) {
+        newEntries.push({
+          id: `nf-ap-st-${appt.id}-${appt.updatedAt}`,
+          kind: 'booking',
+          title: `Booking ${STATUS_META[appt.status].label}`,
+          body: `${clientName}${branchLabel} · ${timeLabel}`,
+          createdAt: nowIso,
+          read: false,
+          targetTab: 'schedule',
+        });
+      } else if (
+        old.date !== appt.date ||
+        old.startTime !== appt.startTime ||
+        old.notes !== appt.notes
+      ) {
+        newEntries.push({
+          id: `nf-ap-ed-${appt.id}-${appt.updatedAt}`,
+          kind: 'booking',
+          title: `Booking Updated${branchLabel}`,
+          body: `${clientName} at ${timeLabel} (${appt.date})${parsed.service ? ` · ${parsed.service}` : ''}`,
+          createdAt: nowIso,
+          read: false,
+          targetTab: 'schedule',
+        });
+      }
+    });
+
+    // 2. Day Off / Advance Request notifications
+    currentRequests.forEach((req) => {
+      const old = prev.requests.get(req.id);
+      const kindLabel = req.type === 'advance' ? 'Salary Advance' : 'Day Off';
+      if (!old) {
+        newEntries.push({
+          id: `nf-rq-new-${req.id}-${nowIso}`,
+          kind: 'request',
+          title: `New ${kindLabel} Request`,
+          body: `${req.staffName} · ${req.requestDate}${req.amount ? ` (${state.settings.currencySymbol}${req.amount.toLocaleString()})` : ''}`,
+          createdAt: nowIso,
+          read: false,
+          targetTab: 'requests',
+        });
+      } else if (old.status !== req.status) {
+        const statusText = req.status === 'approved' ? 'Approved' : 'Rejected';
+        newEntries.push({
+          id: `nf-rq-st-${req.id}-${req.status}-${nowIso}`,
+          kind: 'request',
+          title: `Request ${statusText}`,
+          body: `${req.staffName} · ${kindLabel} (${req.requestDate})`,
+          createdAt: nowIso,
+          read: false,
+          targetTab: 'requests',
+        });
+      }
+    });
+
+    // 3. Low Stock notifications
+    const alertedStock = currentStock.filter((item) => {
+      if (item.quantity > item.minLevel) return false;
+      const old = prev.stock.get(item.id);
+      if (!old) return true;
+      return (
+        item.quantity < old.quantity ||
+        old.minLevel !== item.minLevel ||
+        item.updatedAt !== old.updatedAt
+      );
+    });
+
+    alertedStock.forEach((item) => {
+      const qtyText =
+        item.quantity === 0 ? 'Out of stock' : `${item.quantity} ${item.unit} left`;
+      newEntries.push({
+        id: `nf-sk-${item.id}-${item.updatedAt}`,
+        kind: 'stock',
+        title: `Low Stock: ${item.name}`,
+        body: `${qtyText} (Alert ≤ ${item.minLevel} ${item.unit})`,
+        createdAt: nowIso,
+        read: false,
+        targetTab: 'stock',
+      });
+    });
+
+    prevSnapshotRef.current = nextSnapshot;
+
+    if (newEntries.length === 0) return;
+
+    setNotifications((prevList) => [...newEntries, ...prevList].slice(0, 30));
+
+    if (alertsEnabled) {
+      const hasStock = alertedStock.length > 0;
+      const headline = newEntries[0];
+      if (hasStock) {
+        const first = alertedStock[0];
+        const qtyText =
+          first.quantity === 0 ? 'Out of stock' : `${first.quantity} ${first.unit} left`;
+        showStockAlertToast(
+          alertedStock.length === 1
+            ? `Low Stock: ${first.name} (${qtyText})`
+            : `Low Stock (${alertedStock.length} items): ${first.name} (${qtyText})`
+        );
+      } else {
+        showToast(`${headline.title}: ${headline.body}`);
+      }
+      playNotificationChime(hasStock);
+      void sendDeviceNotification(headline.title, headline.body, headline.kind);
+    }
+  }, [
+    state.appointments,
+    state.requests,
+    state.stock,
+    state.clients,
+    state.settings.currencySymbol,
+    isCloud,
+    syncing,
+    alertsEnabled,
+  ]);
+
+  const handleEnableDeviceNotifications = async () => {
+    const result = await requestNotificationPermission();
+    setNotifPermission(result);
+    if (result === 'granted') {
+      setAlertsEnabled(true);
+      try {
+        localStorage.setItem(ALERTS_ENABLED_KEY, 'true');
+      } catch {
+        // Ignore storage errors
+      }
+      playNotificationChime(false);
+      await sendDeviceNotification(
+        'Mosphere Notifications Enabled',
+        'You will now receive live alerts for bookings, requests & low stock.',
+        'welcome'
+      );
+      showToast('Device notifications enabled!');
+    } else if (result === 'denied') {
+      showToast('Notifications blocked in browser settings');
+    } else if (result === 'unsupported') {
+      showToast('In-app alerts are active (push not supported in this browser)');
+    }
+  };
+
+  const handleToggleAlerts = () => {
+    const next = !alertsEnabled;
+    setAlertsEnabled(next);
+    try {
+      localStorage.setItem(ALERTS_ENABLED_KEY, String(next));
+    } catch {
+      // Ignore storage errors
+    }
+    if (next && getNotificationPermission() === 'default') {
+      void handleEnableDeviceNotifications();
+      return;
+    }
+    showToast(
+      next
+        ? 'Notifications enabled on this device'
+        : 'Pop-up notifications muted on this device'
+    );
+  };
+
   const todayISO = getTodayISO();
+  const [branchFilter, setBranchFilter] = useState<'all' | SalonBranch>('all');
 
   const detailAppointment = useMemo(
     () => state.appointments.find((a) => a.id === detailAppointmentId) ?? null,
@@ -133,12 +436,20 @@ export function App() {
       .filter((a) => a.status === 'completed')
       .reduce((sum, a) => sum + a.price, 0);
     const expectedRevenue = dayAppts.reduce((sum, a) => sum + a.price, 0);
+    const nawalaCount = dayAppts.filter(
+      (a) => parseBookingNotes(a.notes).branch === 'Nawala'
+    ).length;
+    const negomboCount = dayAppts.filter(
+      (a) => parseBookingNotes(a.notes).branch === 'Negombo'
+    ).length;
 
     return {
       totalBookings: dayAppts.length,
       activeFloor,
       completedRevenue,
       expectedRevenue,
+      nawalaCount,
+      negomboCount,
     };
   }, [state.appointments, selectedDate]);
 
@@ -386,6 +697,26 @@ export function App() {
                 <LogOut className="h-3.5 w-3.5" />
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => {
+                setNotifPermission(getNotificationPermission());
+                setNotificationsOpen(true);
+              }}
+              title="Notifications"
+              className="relative inline-flex items-center justify-center rounded-lg border border-zinc-700 bg-[#18181B] p-2 text-zinc-300 hover:bg-zinc-800 hover:text-white"
+            >
+              <Bell className="h-4 w-4" />
+              {(unreadNotificationsCount > 0 || notifPermission === 'default') && (
+                <span
+                  className={`absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold text-white ${
+                    unreadNotificationsCount > 0 ? 'bg-emerald-500' : 'bg-amber-500'
+                  }`}
+                >
+                  {unreadNotificationsCount > 0 ? unreadNotificationsCount : '!'}
+                </span>
+              )}
+            </button>
           </div>
         </div>
 
@@ -409,6 +740,16 @@ export function App() {
                   >
                     <Icon className="h-3.5 w-3.5" />
                     <span>{item.label}</span>
+                    {item.id === 'requests' && isAdmin && pendingRequestsCount > 0 && (
+                      <span className="tabular-nums rounded-full bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-bold text-sky-300">
+                        {pendingRequestsCount}
+                      </span>
+                    )}
+                    {item.id === 'stock' && lowStockItems.length > 0 && (
+                      <span className="tabular-nums rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                        {lowStockItems.length}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -455,6 +796,82 @@ export function App() {
             table.
           </div>
         )}
+        {notifPermission === 'default' && !notifPromptDismissed && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs text-emerald-200">
+            <div className="flex items-center gap-2.5">
+              <Bell className="h-4 w-4 shrink-0 text-emerald-400" />
+              <span>
+                Turn on notifications to receive live alerts for bookings, staff requests &amp; low
+                stock on this device.
+              </span>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void handleEnableDeviceNotifications()}
+                className="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-500"
+              >
+                Enable Notifications
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifPromptDismissed(true);
+                  try {
+                    localStorage.setItem(NOTIF_PROMPT_DISMISSED_KEY, 'true');
+                  } catch {
+                    // Ignore storage errors
+                  }
+                }}
+                className="rounded-lg px-2 py-1.5 text-emerald-300/80 hover:bg-emerald-500/20 hover:text-emerald-200"
+              >
+                Later
+              </button>
+            </div>
+          </div>
+        )}
+        {lowStockItems.length > 0 && dismissedLowStockSig !== lowStockSignature && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+            <div className="flex min-w-0 items-start gap-2.5">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+              <div className="min-w-0">
+                <p className="font-semibold text-amber-200">
+                  Low Stock Alert ({lowStockItems.length}{' '}
+                  {lowStockItems.length === 1 ? 'item' : 'items'})
+                </p>
+                <p className="mt-0.5 text-amber-200/85">
+                  {lowStockItems
+                    .slice(0, 3)
+                    .map((item) =>
+                      item.quantity === 0
+                        ? `${item.name} (Out of stock)`
+                        : `${item.name} (${item.quantity} ${item.unit})`
+                    )
+                    .join(' · ')}
+                  {lowStockItems.length > 3 ? ` · +${lowStockItems.length - 3} more` : ''}
+                </p>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              {activeTab !== 'stock' && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('stock')}
+                  className="rounded-lg bg-amber-500/20 px-3 py-1.5 font-semibold text-amber-200 hover:bg-amber-500/30"
+                >
+                  View Stock
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setDismissedLowStockSig(lowStockSignature)}
+                className="rounded-lg px-2 py-1.5 text-amber-300/80 hover:bg-amber-500/20 hover:text-amber-200"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
         {activeTab === 'schedule' && (
           <div className="space-y-3">
             {/* Mobile Day Summary Strip */}
@@ -466,6 +883,42 @@ export function App() {
               <span className="text-[11px] font-medium text-zinc-400">
                 {formatReadableDate(selectedDate)}
               </span>
+            </div>
+
+            {/* Salon Location Filter (All / Nawala / Negombo) */}
+            <div className="mx-auto flex max-w-2xl items-center gap-1.5 overflow-x-auto rounded-xl border border-zinc-800 bg-[#111114] p-1">
+              <button
+                type="button"
+                onClick={() => setBranchFilter('all')}
+                className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                  branchFilter === 'all'
+                    ? 'bg-emerald-600 text-white'
+                    : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'
+                }`}
+              >
+                All ({dayMetrics.totalBookings})
+              </button>
+              {SALON_BRANCHES.map((loc) => {
+                const count = loc === 'Nawala' ? dayMetrics.nawalaCount : dayMetrics.negomboCount;
+                const active = branchFilter === loc;
+                return (
+                  <button
+                    key={loc}
+                    type="button"
+                    onClick={() => setBranchFilter(loc)}
+                    className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                      active
+                        ? 'bg-emerald-600 text-white'
+                        : 'text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'
+                    }`}
+                  >
+                    <MapPin className="h-3 w-3 shrink-0" />
+                    <span>
+                      {loc} ({count})
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
             <ScheduleTimeline
@@ -480,6 +933,7 @@ export function App() {
               appointments={state.appointments}
               showCancelled={false}
               selectedStaffFilter="all"
+              selectedBranch={branchFilter}
               readOnly={!isAdmin}
               onSelectSlot={(staffId, startTime) =>
                 isAdmin && openNewBooking({ staffId, startTime, walkIn: false })
@@ -516,6 +970,8 @@ export function App() {
           <StockView
             stock={state.stock ?? []}
             isAdmin={isAdmin}
+            alertsEnabled={alertsEnabled}
+            onToggleAlerts={handleToggleAlerts}
             onAddStock={async (input) => {
               const ok = await addStockItem(input);
               if (ok) showToast('Stock item added');
@@ -523,6 +979,16 @@ export function App() {
             }}
             onUpdateQuantity={(id, qty) => {
               void updateStockQuantity(id, qty);
+            }}
+            onUpdateMinLevel={(id, min) => {
+              void updateStockMinLevel(id, min);
+              showToast('Low stock alert limit updated');
+            }}
+            onNotifyLowStock={(id) => {
+              void notifyLowStock(id);
+              if (!alertsEnabled) {
+                showToast('Low stock alert sent to Staff & Admin');
+              }
             }}
             onDeleteStock={(id) => {
               void deleteStockItem(id);
@@ -588,6 +1054,7 @@ export function App() {
         initialDate={selectedDate}
         initialStaffId={drawerInitialStaffId}
         initialStartTime={drawerInitialTime}
+        initialBranch={branchFilter === 'all' ? '' : branchFilter}
         isWalkIn={drawerIsWalkIn}
         openTime={state.settings.openTime}
         closeTime={state.settings.closeTime}
@@ -647,6 +1114,45 @@ export function App() {
             <Plus className="h-4 w-4" />
             New Booking
           </button>
+        </div>
+      )}
+
+      {/* Notifications Panel */}
+      <NotificationsPanel
+        isOpen={notificationsOpen}
+        notifications={notifications}
+        alertsEnabled={alertsEnabled}
+        permission={notifPermission}
+        onClose={() => setNotificationsOpen(false)}
+        onToggleAlerts={handleToggleAlerts}
+        onEnableDeviceNotifications={() => void handleEnableDeviceNotifications()}
+        onSendTestNotification={() => {
+          playNotificationChime(false);
+          void sendDeviceNotification(
+            'Mosphere Test Alert',
+            'Notifications are working on this device.',
+            'test-alert'
+          );
+          showToast('Test notification sent');
+        }}
+        onSelectNotification={(item) => {
+          setNotifications((prev) =>
+            prev.map((n) => (n.id === item.id ? { ...n, read: true } : n))
+          );
+          setActiveTab(item.targetTab);
+          setNotificationsOpen(false);
+        }}
+        onMarkAllRead={() =>
+          setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
+        }
+        onClearAll={() => setNotifications([])}
+      />
+
+      {/* Low Stock Alert Toast */}
+      {stockAlertToast && (
+        <div className="fixed right-4 bottom-32 z-50 flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-950/95 px-4 py-2.5 text-xs font-semibold text-amber-200 shadow-lg md:bottom-16">
+          <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+          <span>{stockAlertToast}</span>
         </div>
       )}
 

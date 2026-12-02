@@ -657,22 +657,40 @@ export function useSalonStore(session: Session | null, staffViewerName: string |
     return true;
   };
 
-  const updateStockQuantity = async (id: string, quantity: number) => {
-    const safeQty = Math.max(0, Math.round(quantity));
+  const patchStockItem = async (
+    id: string,
+    localPatch: Partial<StockItem>,
+    dbPatch: Record<string, unknown>,
+    errorLabel: string
+  ) => {
     const updatedAt = new Date().toISOString();
     setState((prev) => ({
       ...prev,
       stock: (prev.stock ?? []).map((item) =>
-        item.id === id ? { ...item, quantity: safeQty, updatedAt } : item
+        item.id === id ? { ...item, ...localPatch, updatedAt } : item
       ),
     }));
     if (isCloud && supabase) {
       const { error } = await supabase
         .from('stock_items')
-        .update({ quantity: safeQty, updated_at: updatedAt })
+        .update({ ...dbPatch, updated_at: updatedAt })
         .eq('id', id);
-      if (error) setSyncError(`Stock update failed: ${error.message}`);
+      if (error) setSyncError(`${errorLabel}: ${error.message}`);
     }
+  };
+
+  const updateStockQuantity = async (id: string, quantity: number) => {
+    const safeQty = Math.max(0, Math.round(quantity));
+    await patchStockItem(id, { quantity: safeQty }, { quantity: safeQty }, 'Stock update failed');
+  };
+
+  const updateStockMinLevel = async (id: string, minLevel: number) => {
+    const safeMin = Math.max(0, Math.round(minLevel));
+    await patchStockItem(id, { minLevel: safeMin }, { min_level: safeMin }, 'Alert level update failed');
+  };
+
+  const notifyLowStock = async (id: string) => {
+    await patchStockItem(id, {}, {}, 'Stock alert failed');
   };
 
   const deleteStockItem = async (id: string) => {
@@ -730,6 +748,8 @@ export function useSalonStore(session: Session | null, staffViewerName: string |
     deleteRequest,
     addStockItem,
     updateStockQuantity,
+    updateStockMinLevel,
+    notifyLowStock,
     deleteStockItem,
     updateSettings,
     resetDemoData,
